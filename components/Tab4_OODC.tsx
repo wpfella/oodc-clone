@@ -116,7 +116,7 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
   const { 
       bankLoanCalculation, 
       crownMoneyLoanCalculation: initialCrownLoanCalculation,
-      otherDebtsCalculations,
+      otherDebtsBreakdown,
       otherDebtsStatusQuoInterest,
       totalMonthlyIncome,
       totalMonthlyExpenses,
@@ -436,32 +436,32 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
                                         <Tooltip content={
                                             <div className="space-y-3 min-w-[300px]">
                                                 <p className="font-bold border-b border-white/20 pb-1">Debt Consolidation Breakdown</p>
-                                                {(otherDebtsCalculations || []).map((c: any) => (
-                                                    <div key={c.debt.id} className="space-y-1 text-xs">
-                                                        <p className="font-semibold text-emerald-300">{c.debt.name}</p>
+                                                {(otherDebtsBreakdown || []).map((c: any, idx: number) => (
+                                                    <div key={idx} className="space-y-1 text-xs">
+                                                        <p className="font-semibold text-emerald-300">{c.name}</p>
                                                         <div className="grid grid-cols-2 gap-x-4 opacity-90">
                                                             <span>Principal:</span>
-                                                            <span className="text-right">{formatCurrency(c.debt.amount)}</span>
+                                                            <span className="text-right">{formatCurrency(c.amount)}</span>
                                                             <span>Bank Rate:</span>
-                                                            <span className="text-right">{c.debt.interestRate}%</span>
+                                                            <span className="text-right">{c.bankRate}%</span>
                                                             <span>Crown Rate:</span>
                                                             <span className="text-right">{appState.crownMoneyInterestRate}%</span>
                                                             <span>Term:</span>
-                                                            <span className="text-right">{c.debt.remainingTerm} yrs</span>
+                                                            <span className="text-right">{c.term} yrs</span>
                                                         </div>
                                                         <div className="grid grid-cols-2 gap-x-4 font-medium mt-1 pt-1 border-t border-white/10">
                                                             <span>Bank Interest:</span>
-                                                            <span className="text-right">{formatCurrency(c.bankCalc.totalInterest)}</span>
+                                                            <span className="text-right">{formatCurrency(c.bankInterest)}</span>
                                                             <span>Crown Interest:</span>
-                                                            <span className="text-right">{formatCurrency(c.crownCalc.totalInterest)}</span>
+                                                            <span className="text-right">{formatCurrency(c.crownInterest)}</span>
                                                             <span className="text-emerald-300">Interest Saved:</span>
-                                                            <span className="text-right text-emerald-300">{formatCurrency(c.interestSaved)}</span>
+                                                            <span className="text-right text-emerald-300">{formatCurrency(c.savings)}</span>
                                                         </div>
                                                     </div>
                                                 ))}
                                                 <div className="pt-2 border-t border-white/30 font-bold flex justify-between text-emerald-300">
                                                     <span>Total Consolidation Savings:</span>
-                                                    <span>{formatCurrency(otherDebtsCalculations.reduce((s: number, c: any) => s + c.interestSaved, 0))}</span>
+                                                    <span>{formatCurrency((otherDebtsBreakdown || []).reduce((s: number, c: any) => s + c.savings, 0))}</span>
                                                 </div>
                                                 <p className="text-[10px] italic opacity-70 mt-2 leading-tight">
                                                     * Savings calculated by comparing the total interest of each debt at its current bank rate vs. the Crown Money rate over the same remaining term.
@@ -471,7 +471,7 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
                                             <InfoIcon className="h-3.5 w-3.5 cursor-help" />
                                         </Tooltip>
                                     </span>
-                                    <span className="font-black text-emerald-700">{formatCurrency(otherDebtsCalculations.reduce((s: number, c: any) => s + c.interestSaved, 0))}</span>
+                                    <span className="font-black text-emerald-700">{formatCurrency((otherDebtsBreakdown || []).reduce((s: number, c: any) => s + c.savings, 0))}</span>
                                 </div>
                             </div>
                         </div>

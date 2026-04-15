@@ -24,6 +24,8 @@ import { onAuthStateChanged } from 'firebase/auth';
 import Notepad from './components/Notepad';
 import Assistant from './components/Assistant';
 import AICommandCenter from './components/AICommandCenter';
+import HelpMenu from './components/HelpMenu';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import { useDebounce } from './hooks/useDebounce';
 import Card from './components/common/Card';
 
@@ -687,8 +689,9 @@ const App: React.FC = () => {
   const currentTabLabel = tabs.find(t => t.id === activeTab)?.label || 'General';
 
   return (
-    <div className="min-h-screen text-[var(--text-color)] font-sans print:p-4 print:bg-white print:text-black flex">
-      <Sidebar appState={appState} setAppState={setAppState} onLoadScenario={handleLoadFromSidebar} />
+    <ErrorBoundary>
+      <div className="min-h-screen text-[var(--text-color)] font-sans print:p-4 print:bg-white print:text-black flex">
+        <Sidebar appState={appState} setAppState={setAppState} onLoadScenario={handleLoadFromSidebar} />
       
       <div className="flex-1 p-4 sm:p-8 transition-all duration-300">
         <style>{`
@@ -724,6 +727,7 @@ const App: React.FC = () => {
                <button onClick={() => setIsCalculatorOpen(true)} title="Advanced Calculator" className={buttonBaseClasses}><CalculatorIcon className="h-5 w-5"/><span className="text-sm font-semibold hidden sm:inline">Calculator</span></button>
                <button onClick={() => setIsNotepadOpen(prev => !prev)} title="Open Notepad" className={buttonBaseClasses}><ClipboardIcon className="h-5 w-5"/><span className="text-sm font-semibold hidden sm:inline">Notepad</span></button>
                <button onClick={() => setIsResetModalOpen(true)} title="Start Fresh" className={buttonBaseClasses}><TrashIcon className="h-5 w-5"/><span className="text-sm font-semibold hidden sm:inline">Reset</span></button>
+               <HelpMenu />
           </div>
         </header>
 
@@ -779,6 +783,7 @@ const App: React.FC = () => {
         </main>
         
         <FooterTrustSignals />
+      </div>
       </div>
 
       <Modal isOpen={isZapierPasswordModalOpen} onClose={() => setIsZapierPasswordModalOpen(false)} title="Enter Password to Upload Record">
@@ -858,9 +863,9 @@ const App: React.FC = () => {
           </div>
       </Modal>
       
-      <Notepad isOpen={isNotepadOpen} onClose={() => setIsNotepadOpen(false)} content={appState.notepadContent} setContent={(newContent) => setAppState(prev => ({...prev, notepadContent: newContent}))} />
+      <Notepad isOpen={isNotepadOpen} onClose={() => setIsNotepadOpen(false)} />
       </div>
-    </div>
+    </ErrorBoundary>
   );
 };
 

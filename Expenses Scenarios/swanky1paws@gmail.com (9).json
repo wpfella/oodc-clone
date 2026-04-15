@@ -1,0 +1,36 @@
+{
+  "Form Field Details": {
+    "Incomes": {
+      "Person 1 Income": "4500 monthly",
+      "Person 2 Income": "4000 monthly"
+    },
+    "FFF": {
+      "Food": "333 weekly",
+      "Fun": "222 weekly",
+      "Fuel": "111 weekly"
+    },
+    "Hard Expenses": {
+      "Gas etc": "333 quarterly",
+      "Car Rego etc": "888 annually",
+      "Phone etc": "111 monthly",
+      "Insurance- Life/income/Pet": "200 monthly",
+      "Insurance- Car/house/health": "1000 annually",
+      "School/Education": "0 annually",
+      "Childcare": "0 fortnightly",
+      "Rates": "500 quarterly",
+      "Debt Repay": "0 monthly",
+      "Subs": "50 monthly",
+      "Rent": "0 weekly",
+      "Kids Activities": "0 annually"
+    },
+    "Soft Expenses": {
+      "Holidays": "3000 annually",
+      "MISC": "200 monthly",
+      "Gifts": "500 annually",
+      "Clothes": "100 monthly"
+    },
+    "Person 1": "Mike Champion V",
+    "Person 2": "Chantelle",
+    "Email": "swanky1paws@gmail.com"
+  }
+}

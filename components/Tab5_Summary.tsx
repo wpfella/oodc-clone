@@ -37,7 +37,7 @@ const getMonthlyFromAnyFrequency = (amount: number, frequency: Frequency ): numb
 const calculatePropertyCashflow = (prop: InvestmentProperty): number => {
     const monthlyRental = getMonthlyFromAnyFrequency(prop.rentalIncome, prop.rentalIncomeFrequency);
     const monthlyRepayment = getMonthlyFromAnyFrequency(prop.repayment, prop.repaymentFrequency);
-    const monthlyExpenses = prop.expenses.reduce((sum, exp) => sum + getMonthlyFromAnyFrequency(exp.amount, exp.frequency), 0);
+    const monthlyExpenses = (prop.expenses || []).reduce((sum, exp) => sum + getMonthlyFromAnyFrequency(exp.amount, exp.frequency), 0);
     return monthlyRental - monthlyRepayment - monthlyExpenses;
 };
 
@@ -84,8 +84,8 @@ const Tab5_Summary: React.FC<Props> = ({ appState, setAppState, calculations, on
 
   // Investment Properties
   const hasInvestments = investmentProperties.length > 0;
-  const totalPropertyValue = investmentProperties.reduce((sum, prop) => sum + prop.propertyValue, 0);
-  const totalInvestmentOffset = investmentProperties.reduce((sum, p) => sum + (p.offsetBalance || 0), 0);
+  const totalPropertyValue = (investmentProperties || []).reduce((sum, prop) => sum + prop.propertyValue, 0);
+  const totalInvestmentOffset = (investmentProperties || []).reduce((sum, p) => sum + (p.offsetBalance || 0), 0);
   const totalNetInvestmentDebt = investmentLoanCalculations.totalInvestmentDebt - totalInvestmentOffset;
   const isAnyInvestmentUnpayable = investmentLoanCalculations.investmentPayoffSchedule.some((p: any) => p.bank.termInYears === Infinity || p.crown.termInYears === Infinity);
   const canCalculateInvestmentSavings = hasInvestments && isCrownLoanValid && !isAnyInvestmentUnpayable;
@@ -208,20 +208,23 @@ const Tab5_Summary: React.FC<Props> = ({ appState, setAppState, calculations, on
                     </div>
                 </div>
 
-                <h4 className="font-semibold text-sm mt-4 mb-2 text-[var(--text-color)] print:text-black">Current Loan</h4>
+                <h4 className="font-semibold text-sm mt-4 mb-2 text-[var(--text-color)] print:text-black">Current Loan (Bank Scenario)</h4>
                 <SummaryItem label="Loan Amount" value={formatCurrency(loan.amount)} />
                 <SummaryItem label="Offset Account Balance" value={formatCurrency(loan.offsetBalance || 0)} />
-                <SummaryItem label="Net Loan Amount" value={formatCurrency(netLoanAmount)} valueClassName="font-bold" />
+                <SummaryItem label="Net Home Loan Amount" value={formatCurrency(netLoanAmount)} valueClassName="font-bold" />
                 <SummaryItem label="Interest Rate" value={`${loan.interestRate.toFixed(2)}%`} />
                 <SummaryItem label="Repayment" value={`${formatCurrency(loan.repayment)} / ${loan.frequency}`} />
                 
-                {otherDebts.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-dashed border-[var(--border-color)]">
-                    <h4 className="font-semibold text-sm mb-2 text-[var(--text-color)] print:text-black">Consolidated Debts</h4>
+                {(otherDebts || []).length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-[var(--border-color)]">
+                    <h4 className="font-semibold text-sm mb-2 text-[var(--chart-color-crown)] print:text-black">Consolidated Debts</h4>
                     {(otherDebts || []).map(d => (
                         <SummaryItem key={d.id} label={d.name} value={formatCurrency(d.amount)} />
                     ))}
-                    <SummaryItem label="Total Consolidated Principal" value={formatCurrency(otherDebts.reduce((s,d) => s + d.amount, 0))} valueClassName="font-bold text-[var(--title-color)]" />
+                    <div className="mt-3 p-3 bg-[var(--chart-color-crown)]/10 dark:bg-[var(--chart-color-crown)]/20 rounded-lg border border-[var(--chart-color-crown)]/30">
+                        <SummaryItem label="Total Crown Money Starting Debt" value={formatCurrency(loan.amount + (otherDebts || []).reduce((s,d) => s + d.amount, 0))} valueClassName="text-xl font-black text-[var(--chart-color-crown)]" />
+                        <p className="text-xs text-[var(--text-color-muted)] mt-1 ml-1 text-right italic">(Base Loan Amount + All Other Debts)</p>
+                    </div>
                   </div>
                 )}
             </Card>
@@ -300,7 +303,7 @@ const Tab5_Summary: React.FC<Props> = ({ appState, setAppState, calculations, on
                       </div>
                       <div className="mt-2 text-sm">
                           <SummaryItem label="Mortgage Interest Saved" value={formatCurrency(primaryInterestSaved - otherDebtsStatusQuoInterest)} />
-                          {otherDebts.length > 0 && (
+                          {(otherDebts || []).length > 0 && (
                             <SummaryItem label="Savings from Debt Consolidation" value={formatCurrency(otherDebtsStatusQuoInterest)} valueClassName="text-green-600" />
                           )}
                           {hasInvestments && canCalculateInvestmentSavings && <SummaryItem label="Investment Interest Saved" value={formatCurrency(investmentInterestSaved)} />}

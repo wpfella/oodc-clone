@@ -240,7 +240,10 @@ export const calculateAmortization = (
 
 export const useMortgageCalculations = (appState: AppState) => {
     const { loan, incomes, expenses, otherDebts, investmentProperties, futureChanges, futureLumpSums, investmentAmountPercentage, investmentGrowthRate, idealRetirementAge, propertyGrowthRate, crownMoneyInterestRate, payoffStrategy, people } = appState;
-    const youngestPersonAge = useMemo(() => Math.min(...(people || []).map(p => p.age)), [people]);
+    const youngestPersonAge = useMemo(() => {
+        const ages = (people || []).map(p => p?.age ?? 30);
+        return ages.length > 0 ? Math.min(...ages) : 30;
+    }, [people]);
 
     const rentalGrowthChanges = useMemo(() => {
         const changes: FutureChange[] = [];
@@ -423,7 +426,7 @@ export const useMortgageCalculations = (appState: AppState) => {
                     totalCrownTerm = (cumulativeMonthsOffset - primaryPayoffMonths) / 12;
                 }
             }
-            return { totalBankInterest, totalCrownInterest, totalBankTerm, totalCrownTerm: Math.max(0, totalCrownTerm), investmentPayoffSchedule, totalInvestmentDebt: investmentProperties.reduce((sum, p) => sum + p.loanAmount, 0), payoffBreakpoints };
+            return { totalBankInterest, totalCrownInterest, totalBankTerm, totalCrownTerm: Math.max(0, totalCrownTerm), investmentPayoffSchedule, totalInvestmentDebt: (investmentProperties || []).reduce((sum, p) => sum + p.loanAmount, 0), payoffBreakpoints };
         } catch (e) {
             return { totalBankInterest: 0, totalCrownInterest: 0, totalBankTerm: 0, totalCrownTerm: 0, investmentPayoffSchedule: [], totalInvestmentDebt: 0, payoffBreakpoints: [] };
         }

@@ -72,11 +72,12 @@ const Tab_In2Wealth: React.FC<Props> = ({ appState, setAppState, calculations })
       investmentLoanCalculations
   } = calculations;
   
-  const { people, idealRetirementAge, investmentAmountPercentage, investmentGrowthRate, propertyGrowthRate, investmentProperties } = appState;
+  const { people: rawPeople, idealRetirementAge, investmentAmountPercentage, investmentGrowthRate, propertyGrowthRate, investmentProperties } = appState;
+  const people = (rawPeople && rawPeople.length > 0) ? rawPeople : [{ id: 1, name: 'Person 1', age: 35 }];
   const [selectedPersonId, setSelectedPersonId] = useState<number>(people[0]?.id || 1);
 
   const selectedPerson = people.find(p => p.id === selectedPersonId) || people[0];
-  const youngestPerson = people.reduce((min, p) => p.age < min.age ? p : min, people[0]);
+  const youngestPerson = people.length > 0 ? people.reduce((min, p) => p.age < min.age ? p : min, people[0]) : people[0];
   
   // Calculate timeline relative to the selected person
   const currentAge = selectedPerson.age;

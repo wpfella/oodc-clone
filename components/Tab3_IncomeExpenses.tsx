@@ -43,7 +43,7 @@ const FutureChangeImpactDisplay: React.FC<{
         // To get the "baseline", we manually calculate the scenario WITHOUT this specific future change.
         const baselineFutureChanges = futureChanges.filter(c => c.id !== futureChange.id);
 
-        const consolidatedAmount = otherDebts.reduce((sum, d) => sum + d.amount, 0);
+        const consolidatedAmount = (otherDebts || []).reduce((sum, d) => sum + d.amount, 0);
         const crownLoanForCalc = {
             amount: (loan.amount + consolidatedAmount) - (loan.offsetBalance || 0),
             interestRate: crownMoneyInterestRate,
@@ -404,7 +404,7 @@ const LumpSumImpactDisplay: React.FC<{
         // To get the "baseline", we manually calculate the scenario WITHOUT this specific lump sum.
         const baselineLumpSums = futureLumpSums.filter(l => l.id !== lumpSum.id);
 
-        const consolidatedAmount = otherDebts.reduce((sum, d) => sum + d.amount, 0);
+        const consolidatedAmount = (otherDebts || []).reduce((sum, d) => sum + d.amount, 0);
         const crownLoanForCalc = {
             amount: (loan.amount + consolidatedAmount) - (loan.offsetBalance || 0),
             interestRate: crownMoneyInterestRate,
@@ -610,6 +610,18 @@ interface Props {
 
 const Tab3_IncomeExpenses: React.FC<Props> = ({ appState, setAppState, calculations }) => {
   const { incomes, expenses, futureChanges, futureLumpSums, loan, otherDebts, investmentCashflowScenario = 'crown' } = appState;
+  
+  // Custom highlight animation for zero-value fields imported from JSON
+  const customStyles = `
+    @keyframes highlight-fade {
+      0% { background-color: rgba(254, 240, 138, 0.4); outline: 2px solid #eab308; box-shadow: 0 0 10px rgba(234, 179, 8, 0.5); }
+      70% { background-color: rgba(254, 240, 138, 0.2); outline: 2px solid #eab308; box-shadow: 0 0 5px rgba(234, 179, 8, 0.2); }
+      100% { background-color: var(--input-bg-color); outline: 1px solid transparent; box-shadow: none; }
+    }
+    .highlight-fade-input {
+      animation: highlight-fade 8s ease-out forwards;
+    }
+  `;
   const { 
     bankInvestmentNetCashflow, 
     crownInvestmentNetCashflow, 
@@ -871,12 +883,13 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
 
   const renderIncomeRows = () => (
     <>
+      <style dangerouslySetInnerHTML={{ __html: customStyles }} />
       {(incomes || []).map((income, index) => (
         <div key={income.id} className="items-center">
             <div className="grid grid-cols-12 gap-2 print:hidden">
-              <input type="text" value={income.name} onChange={e => handleListChange(incomes, (l) => setAppState(s => ({...s, incomes: l})), index, 'name', e.target.value)} className={`col-span-4 ${inputClasses}`} placeholder="Income Source"/>
-              <input type="number" value={income.amount} onChange={e => handleListChange(incomes, (l) => setAppState(s => ({...s, incomes: l})), index, 'amount', parseFloat(e.target.value) || 0)} className={`col-span-4 ${inputClasses}`} placeholder="Amount"/>
-              <select value={income.frequency} onChange={e => handleListChange(incomes, (l) => setAppState(s => ({...s, incomes: l})), index, 'frequency', e.target.value)} className={`custom-select col-span-3 ${inputClasses}`}>
+              <input type="text" value={income.name} onChange={e => handleListChange(incomes, (l) => setAppState(s => ({...s, incomes: l})), index, 'name', e.target.value)} className={`col-span-4 ${inputClasses} ${income.amount === 0 ? 'highlight-fade-input' : ''}`} placeholder="Income Source"/>
+              <input type="number" value={income.amount || ''} onChange={e => handleListChange(incomes, (l) => setAppState(s => ({...s, incomes: l})), index, 'amount', parseFloat(e.target.value) || 0)} className={`col-span-4 ${inputClasses} ${income.amount === 0 ? 'highlight-fade-input' : ''}`} placeholder="Amount"/>
+              <select value={income.frequency} onChange={e => handleListChange(incomes, (l) => setAppState(s => ({...s, incomes: l})), index, 'frequency', e.target.value)} className={`custom-select col-span-3 ${inputClasses} ${income.amount === 0 ? 'highlight-fade-input' : ''}`}>
                 <option value="weekly">Weekly</option>
                 <option value="fortnightly">Fortnightly</option>
                 <option value="monthly">Monthly</option>
@@ -902,9 +915,9 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
           return (
             <div key={expense.id} className="items-center">
                 <div className="grid grid-cols-12 gap-2 print:hidden">
-                  <input type="text" value={expense.name} onChange={e => handleListChange(expenses, (l) => setAppState(s => ({...s, expenses: l})), originalIndex, 'name', e.target.value)} className={`col-span-4 ${inputClasses}`} placeholder="Expense Item"/>
-                  <input type="number" value={expense.amount} onChange={e => handleListChange(expenses, (l) => setAppState(s => ({...s, expenses: l})), originalIndex, 'amount', parseFloat(e.target.value) || 0)} className={`col-span-4 ${inputClasses}`} placeholder="Amount"/>
-                  <select value={expense.frequency} onChange={e => handleListChange(expenses, (l) => setAppState(s => ({...s, expenses: l})), originalIndex, 'frequency', e.target.value)} className={`custom-select col-span-3 ${inputClasses}`}>
+                  <input type="text" value={expense.name} onChange={e => handleListChange(expenses, (l) => setAppState(s => ({...s, expenses: l})), originalIndex, 'name', e.target.value)} className={`col-span-4 ${inputClasses} ${expense.amount === 0 ? 'highlight-fade-input' : ''}`} placeholder="Expense Item"/>
+                  <input type="number" value={expense.amount || ''} onChange={e => handleListChange(expenses, (l) => setAppState(s => ({...s, expenses: l})), originalIndex, 'amount', parseFloat(e.target.value) || 0)} className={`col-span-4 ${inputClasses} ${expense.amount === 0 ? 'highlight-fade-input' : ''}`} placeholder="Amount"/>
+                  <select value={expense.frequency} onChange={e => handleListChange(expenses, (l) => setAppState(s => ({...s, expenses: l})), originalIndex, 'frequency', e.target.value)} className={`custom-select col-span-3 ${inputClasses} ${expense.amount === 0 ? 'highlight-fade-input' : ''}`}>
                     <option value="weekly">Weekly</option>
                     <option value="fortnightly">Fortnightly</option>
                     <option value="monthly">Monthly</option>

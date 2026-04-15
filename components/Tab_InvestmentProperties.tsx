@@ -179,7 +179,7 @@ const InvestmentPropertyCard: React.FC<{
         monthlyRepayment = getMonthlyFromAnyFrequency(property.repayment, property.repaymentFrequency);
     }
 
-    const monthlyExpenses = property.expenses.reduce((sum, exp) => sum + getMonthlyFromAnyFrequency(exp.amount, exp.frequency), 0);
+    const monthlyExpenses = (property.expenses || []).reduce((sum, exp) => sum + getMonthlyFromAnyFrequency(exp.amount, exp.frequency), 0);
     const netCashflow = monthlyRental - monthlyRepayment - monthlyExpenses;
 
     const formatCurrency = (value: number) => new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(value);
