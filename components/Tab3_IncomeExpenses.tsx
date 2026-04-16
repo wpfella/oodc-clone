@@ -875,7 +875,6 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
   const formatCurrency = (value: number, digits = 0) => new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 
   const monthlyLoanRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
-  const netMonthlyCashflow = activeSurplus - monthlyLoanRepayment;
 
   const inputClasses = "bg-[var(--input-bg-color)] p-2 rounded border border-[var(--input-border-color)] focus:outline-none focus:ring-2 focus:ring-[var(--input-border-focus-color)]";
   
@@ -1112,19 +1111,29 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
                     </div>
                     <div className="flex justify-between items-center p-2 rounded-lg mt-2" style={{ backgroundColor: 'var(--color-negative-bg)' }}>
                         <span className="font-medium flex items-center gap-1" style={{ color: 'var(--color-negative-text)' }}>Total Monthly Living Expenses
-                            <Tooltip text="The sum of all monthly FFF, Hard, Soft, and Other expenses. Excludes home loan repayments.">
+                            <Tooltip text="The sum of all monthly FFF, Hard, Soft, and Other expenses.">
                                 <InfoIcon className="h-4 w-4 cursor-pointer text-white/70 hover:text-white"/>
                             </Tooltip>
                         </span>
                         <span className="font-semibold" style={{ color: 'var(--color-negative-text)' }}>{formatCurrency(expenses.reduce((s,e) => s + getMonthlyAmount(e.amount, e.frequency), 0))}</span>
                     </div>
+
+                    <div className="flex justify-between items-center p-2 rounded-lg mt-2" style={{ backgroundColor: 'var(--color-negative-bg)' }}>
+                        <span className="font-medium flex items-center gap-1" style={{ color: 'var(--color-negative-text)' }}>
+                            Home Loan Repayment
+                            <Tooltip text="Your standard minimum home loan repayments from Tab 1.">
+                                <InfoIcon className="h-4 w-4 cursor-pointer text-white/70 hover:text-white"/>
+                            </Tooltip>
+                        </span>
+                        <span className="font-semibold" style={{ color: 'var(--color-negative-text)' }}>{formatCurrency(monthlyLoanRepayment)}</span>
+                    </div>
                 </div>
                 
                 <div>
-                    <div className="flex justify-between items-center p-3 rounded-lg border" style={{ backgroundColor: 'var(--color-surplus-bg)', borderColor: 'var(--color-surplus-text)' }}>
+                    <div className="flex justify-between items-center p-3 rounded-lg border mt-2" style={{ backgroundColor: 'var(--color-surplus-bg)', borderColor: 'var(--color-surplus-text)' }}>
                         <div className="flex items-center gap-2">
                             <span className="font-bold" style={{ color: 'var(--color-surplus-text)' }}>Surplus for Debt Reduction ({investmentCashflowScenario === 'crown' ? 'Strategy' : 'Bank'})</span>
-                            <Tooltip text="This is the key figure for the Crown Money strategy. When using the 'Strategy' toggle, this uses Interest Only cashflow from investments to give you the most accurate view of your debt-reduction firepower.">
+                            <Tooltip text="This shows your leftover cashflow each month after all living expenses and home loan repayments.">
                                 <InfoIcon className="h-4 w-4 text-blue-300 print:hidden"/>
                             </Tooltip>
                         </div>
@@ -1134,32 +1143,14 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
 
                 <hr className="border-[var(--border-color)] border-dashed my-2" />
 
-                {investmentCashflowScenario === 'bank' ? (
-                    <>
-                        <div className="flex justify-between items-center p-2 rounded-lg" style={{ backgroundColor: 'var(--color-negative-bg)' }}>
-                            <span className="font-medium" style={{ color: 'var(--color-negative-text)' }}>Home Loan Repayment</span>
-                            <span className="font-semibold" style={{ color: 'var(--color-negative-text)' }}>{formatCurrency(monthlyLoanRepayment)}</span>
-                        </div>
-                        <div>
-                            <div className="flex justify-between items-center p-3 rounded-lg border-2" style={{ borderColor: netMonthlyCashflow >= 0 ? 'var(--color-positive-text)' : 'var(--color-negative-text)' }}>
-                                <div className="flex items-center gap-2">
-                                    <span className="font-bold text-base" style={{ color: 'var(--text-color)' }}>Leftover Cashflow (Bank)</span>
-                                    <Tooltip text="This shows your leftover cashflow each month after all living expenses and home loan repayments.">
-                                        <InfoIcon className="h-4 w-4 text-[var(--text-color)] print:hidden"/>
-                                    </Tooltip>
-                                </div>
-                                <span className="font-extrabold text-2xl" style={{ color: netMonthlyCashflow >= 0 ? 'var(--color-positive-text)' : 'var(--color-negative-text)' }}>{formatCurrency(netMonthlyCashflow)}</span>
-                            </div>
-                        </div>
-                    </>
-                ) : (
+                {investmentCashflowScenario === 'crown' && (
                     <div>
                         <div className="flex flex-col gap-2 p-3 rounded-lg border-2 border-[var(--color-surplus-text)] bg-[var(--color-surplus-bg)]/20 shadow-sm text-center">
                             <span className="font-bold text-base" style={{ color: 'var(--color-surplus-text)' }}>
-                                Crown Strategy Target Repayment: {formatCurrency(activeSurplus)}
+                                Crown Strategy Target Repayment: {formatCurrency(activeSurplus + monthlyLoanRepayment)}
                             </span>
                             <span className="text-sm" style={{ color: 'var(--text-color-muted)' }}>
-                                Under the Crown Money strategy, <strong>all Surplus money</strong> is directly channelled into your main loan. There is no "Leftover" cash flow because every dollar is working for you.
+                                Under the Crown Money strategy, <strong>all Surplus money</strong> AND your standard repayments are directly channelled into your main loan. Every dollar is working for you.
                             </span>
                         </div>
                     </div>

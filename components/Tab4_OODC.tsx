@@ -137,11 +137,13 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
     const consolidatedAmount = (otherDebts || []).reduce((sum, d) => sum + d.amount, 0);
     const totalDebtAmount = loan.amount + consolidatedAmount;
     
+    const primaryLoanRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
+    
     // Create accurate parameters for simulation
     const simulatedLoanDetails = { 
         amount: totalDebtAmount, 
         interestRate: crownMoneyInterestRate, 
-        repayment: baseCrownSurplus + additionalMonthlyIncome, 
+        repayment: baseCrownSurplus + primaryLoanRepayment + additionalMonthlyIncome, 
         frequency: 'monthly' as const, 
         offsetBalance: loan.offsetBalance 
     };

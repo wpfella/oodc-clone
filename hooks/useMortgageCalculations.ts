@@ -289,14 +289,15 @@ export const useMortgageCalculations = (appState: AppState) => {
         const crownInvestmentNetCashflow = calculateNetCashflow(investmentProperties, 'crown');
         const baseIncome = (incomes || []).reduce((sum, income) => sum + getMonthlyAmount(income.amount, income.frequency), 0);
         const baseLivingExpenses = (expenses || []).reduce((sum, expense) => sum + getMonthlyAmount(expense.amount, expense.frequency), 0);
+        const primaryLoanRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
         const bankTotalMonthlyIncome = baseIncome + Math.max(0, bankInvestmentNetCashflow);
-        const bankTotalMonthlyExpenses = baseLivingExpenses + Math.abs(Math.min(0, bankInvestmentNetCashflow));
+        const bankTotalMonthlyExpenses = baseLivingExpenses + Math.abs(Math.min(0, bankInvestmentNetCashflow)) + primaryLoanRepayment;
         const bankSurplus = bankTotalMonthlyIncome - bankTotalMonthlyExpenses;
         const crownTotalMonthlyIncome = baseIncome + Math.max(0, crownInvestmentNetCashflow);
-        const crownTotalMonthlyExpenses = baseLivingExpenses + Math.abs(Math.min(0, crownInvestmentNetCashflow));
+        const crownTotalMonthlyExpenses = baseLivingExpenses + Math.abs(Math.min(0, crownInvestmentNetCashflow)) + primaryLoanRepayment;
         const crownSurplus = crownTotalMonthlyIncome - crownTotalMonthlyExpenses;
         return { investmentPropertiesNetCashflow: bankInvestmentNetCashflow, bankInvestmentNetCashflow, crownInvestmentNetCashflow, totalMonthlyIncome: bankTotalMonthlyIncome, totalMonthlyExpenses: bankTotalMonthlyExpenses, totalMonthlyLivingExpenses: baseLivingExpenses, surplus: bankSurplus, bankSurplus, crownSurplus };
-    }, [incomes, expenses, investmentProperties, otherDebts]);
+    }, [incomes, expenses, investmentProperties, otherDebts, loan.repayment, loan.frequency]);
 
     // NEW: Calculate the status quo interest cost for other debts
     const otherDebtsBreakdown = useMemo(() => {
@@ -350,9 +351,10 @@ export const useMortgageCalculations = (appState: AppState) => {
     const crownMoneyLoanCalculation = useMemo(() => {
         try {
             const { crownSurplus } = budgetCalculations;
-            if (crownSurplus <= 0 && getMonthlyAmount(loan.repayment, loan.frequency) <= 0) throw new Error("No surplus");
+            const primaryLoanRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
+            if ((crownSurplus + primaryLoanRepayment) <= 0) throw new Error("No surplus");
             const consolidatedAmount = (otherDebts || []).reduce((sum, d) => sum + d.amount, 0);
-            const crownLoanDetailsForCalc = { amount: (loan.amount + consolidatedAmount), interestRate: crownMoneyInterestRate, repayment: crownSurplus, frequency: 'monthly' as const, offsetBalance: loan.offsetBalance };
+            const crownLoanDetailsForCalc = { amount: (loan.amount + consolidatedAmount), interestRate: crownMoneyInterestRate, repayment: crownSurplus + primaryLoanRepayment, frequency: 'monthly' as const, offsetBalance: loan.offsetBalance };
             const result = calculateAmortization(crownLoanDetailsForCalc, { futureChanges: allFutureChanges, futureLumpSums, strategy: 'crown' });
             if (result.termInYears === Infinity) throw new Error("Infinite term");
             return { ...result, amortizationSchedule: (result.amortizationSchedule || []).map(point => ({ ...point, totalRemainingBalance: point.remainingBalance })) };
@@ -396,7 +398,8 @@ export const useMortgageCalculations = (appState: AppState) => {
                             accumulatedFreedUpRepayments += crownMinRepayment;
                             continue;
                         }
-                        const snowballPayment = crownSurplus + accumulatedFreedUpRepayments + crownMinRepayment;
+                        const primaryLoanRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
+                        const snowballPayment = crownSurplus + primaryLoanRepayment + accumulatedFreedUpRepayments + crownMinRepayment;
                         const payoffCalc = calculateAmortization({ amount: balanceAtStartOfSnowball, interestRate: crownRate, repayment: snowballPayment, frequency: 'monthly', offsetBalance: 0, loanType: 'P&I', loanTerm: 30, interestOnlyTerm: 0 }, { futureChanges: allFutureChanges, futureLumpSums, strategy: 'crown' });
                         
                         if (payoffCalc.termInYears !== Infinity) {
@@ -564,8 +567,9 @@ export const useMortgageCalculations = (appState: AppState) => {
             const { debtRecyclingInvestmentRate, debtRecyclingLoanInterestRate, marginalTaxRate, debtRecyclingPercentage, debtRecyclingEnabled } = appState;
             if (!debtRecyclingEnabled) return { termInYears: Infinity, totalInterest: 0, totalPaid: 0, amortizationSchedule: [] };
             const { crownSurplus } = budgetCalculations;
+            const primaryLoanRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
             const consolidatedAmount = (otherDebts || []).reduce((sum, d) => sum + d.amount, 0);
-            return calculateAmortization({ amount: (loan.amount + consolidatedAmount), interestRate: crownMoneyInterestRate, repayment: crownSurplus, frequency: 'monthly', offsetBalance: loan.offsetBalance }, { futureChanges: allFutureChanges, futureLumpSums, strategy: 'crown', debtRecyclingConfig: { investmentRate: debtRecyclingInvestmentRate, loanInterestRate: debtRecyclingLoanInterestRate, marginalTaxRate: marginalTaxRate, percentage: debtRecyclingPercentage } });
+            return calculateAmortization({ amount: (loan.amount + consolidatedAmount), interestRate: crownMoneyInterestRate, repayment: crownSurplus + primaryLoanRepayment, frequency: 'monthly', offsetBalance: loan.offsetBalance }, { futureChanges: allFutureChanges, futureLumpSums, strategy: 'crown', debtRecyclingConfig: { investmentRate: debtRecyclingInvestmentRate, loanInterestRate: debtRecyclingLoanInterestRate, marginalTaxRate: marginalTaxRate, percentage: debtRecyclingPercentage } });
         } catch (e) { return { termInYears: Infinity, totalInterest: 0, totalPaid: 0, amortizationSchedule: [] }; }
     }, [appState, otherDebts, crownMoneyInterestRate, budgetCalculations, allFutureChanges, futureLumpSums, loan]);
 
