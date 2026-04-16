@@ -557,11 +557,11 @@ const InvestmentPropertyCard: React.FC<{
                         {(property.expenses || []).map(exp => (
                             <div key={exp.id} className="flex items-center gap-2">
                                 <input type="text" value={exp.name} onChange={e => handleExpenseChange(exp.id, 'name', e.target.value)} className={`flex-grow ${inputClasses}`} placeholder="Expense Name"/>
-                                <div className="relative w-36">
+                                <div className="relative w-28 sm:w-36 flex-shrink-0">
                                     <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[var(--text-color-muted)]">$</span>
                                     <input type="number" value={exp.amount} onChange={e => handleExpenseChange(exp.id, 'amount', parseFloat(e.target.value) || 0)} className={`${inputClasses} w-full pl-7`} placeholder="Amount"/>
                                 </div>
-                                <select value={exp.frequency} onChange={e => handleExpenseChange(exp.id, 'frequency', e.target.value)} className={`${selectClasses} w-32`}>
+                                <select value={exp.frequency} onChange={e => handleExpenseChange(exp.id, 'frequency', e.target.value)} className={`${selectClasses} w-28 sm:w-32 flex-shrink-0`}>
                                     <option value="weekly">Weekly</option>
                                     <option value="fortnightly">Fortnightly</option>
                                     <option value="monthly">Monthly</option>
