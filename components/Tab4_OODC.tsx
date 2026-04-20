@@ -244,6 +244,11 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
     ? (bankLoanCalculation.totalInterest + otherDebtsStatusQuoInterest) - crownMoneyLoanCalculation.totalInterest 
     : 0;
 
+  const consolidationSavings = useMemo(() => {
+      return (otherDebtsBreakdown || []).reduce((s: number, c: any) => s + c.savings, 0);
+  }, [otherDebtsBreakdown]);
+  const mortgageOptimizationSavings = totalInterestSaved - consolidationSavings;
+
   const { bankYear1, crownYear1, bankLifetime, crownLifetime } = useMemo(() => {
     const bankPrincipal = loan.amount - (loan.offsetBalance || 0);
     const consolidatedDebt = (appState.otherDebts || []).reduce((s, d) => s + d.amount, 0);
@@ -430,7 +435,7 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
                                             <InfoIcon className="h-4 w-4 cursor-pointer text-slate-400 hover:text-slate-600"/>
                                         </Tooltip>
                                     </span>
-                                    <span className="font-black text-slate-700">{formatCurrency(totalInterestSaved - otherDebtsStatusQuoInterest)}</span>
+                                    <span className="font-black text-slate-700">{formatCurrency(mortgageOptimizationSavings)}</span>
                                 </div>
                                 <div className="flex justify-between items-center text-sm border-t border-emerald-200/50 pt-2">
                                     <span className="text-emerald-700 font-black uppercase tracking-tighter flex items-center gap-1">
@@ -463,7 +468,7 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
                                                 ))}
                                                 <div className="pt-2 border-t border-white/30 font-bold flex justify-between text-emerald-300">
                                                     <span>Total Consolidation Savings:</span>
-                                                    <span>{formatCurrency((otherDebtsBreakdown || []).reduce((s: number, c: any) => s + c.savings, 0))}</span>
+                                                    <span>{formatCurrency(consolidationSavings)}</span>
                                                 </div>
                                                 <p className="text-[10px] italic opacity-70 mt-2 leading-tight">
                                                     * Savings calculated by comparing the total interest of each debt at its current bank rate vs. the Crown Money rate over the same remaining term.
@@ -473,7 +478,7 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
                                             <InfoIcon className="h-3.5 w-3.5 cursor-help" />
                                         </Tooltip>
                                     </span>
-                                    <span className="font-black text-emerald-700">{formatCurrency((otherDebtsBreakdown || []).reduce((s: number, c: any) => s + c.savings, 0))}</span>
+                                    <span className="font-black text-emerald-700">{formatCurrency(consolidationSavings)}</span>
                                 </div>
                             </div>
                         </div>
