@@ -27,14 +27,14 @@ const Accordion: React.FC<AccordionProps> = ({ items, defaultOpenIndex = 0 }) =>
   return (
     <div className="space-y-2">
       {(items || []).map((item, index) => (
-        <div key={index} className="border border-[var(--border-color)] bg-[var(--card-bg-color)] rounded-lg overflow-hidden">
+        <div key={index} className="border border-[var(--border-color)] bg-[var(--card-bg-color)] rounded-lg">
           <button
             onClick={() => toggleItem(index)}
-            className={`w-full flex justify-between items-center p-4 text-left font-semibold text-lg transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[var(--title-color)] ${openIndex === index ? 'bg-transparent text-[var(--title-color)]' : 'bg-transparent text-[var(--text-color)] hover:bg-[var(--input-bg-color)]'}`}
+            className={`w-full flex justify-between items-center p-4 text-left font-semibold text-lg transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[var(--title-color)] ${openIndex === index ? 'bg-transparent text-[var(--title-color)] rounded-t-lg' : 'bg-transparent text-[var(--text-color)] hover:bg-[var(--input-bg-color)] rounded-lg'}`}
             aria-expanded={openIndex === index}
             aria-controls={`accordion-content-${index}`}
           >
-            <span>{item.title}</span>
+            <span className="flex-1">{item.title}</span>
             <ChevronIcon isOpen={openIndex === index} />
           </button>
           <div
