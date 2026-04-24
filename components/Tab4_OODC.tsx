@@ -362,12 +362,29 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
                               const crownPrincipal = loan.amount + consolidatedAmount - (loan.offsetBalance || 0);
                               const primaryLoanRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
                               const livingExpenses = totalMonthlyIncome - primaryLoanRepayment - crownSurplus;
+                              
+                              const yearlyData = [];
+                              const schedule = crownMoneyLoanCalculation.amortizationSchedule;
+                              if (schedule) {
+                                  for (let y = 1; y <= Math.ceil(schedule.length / 12); y++) {
+                                      const yearSlice = schedule.slice((y - 1) * 12, y * 12);
+                                      if (yearSlice.length > 0) {
+                                          yearlyData.push({
+                                              year: y,
+                                              balance: yearSlice[yearSlice.length - 1].totalRemainingBalance || yearSlice[yearSlice.length - 1].remainingBalance,
+                                              principalPaid: yearSlice.reduce((sum, p) => sum + p.principalPaid, 0),
+                                              interestPaid: yearSlice.reduce((sum, p) => sum + p.interestPaid, 0)
+                                          });
+                                      }
+                                  }
+                              }
+
                               return (
-                                  <div className="space-y-3 w-80 text-sm text-left font-normal whitespace-normal">
+                                  <div className="space-y-3 w-96 text-sm text-left font-normal whitespace-normal">
                                       <p className="font-bold border-b border-white/20 pb-1 text-white">Trajectory Calculation Logic</p>
                                       
                                       <div className="space-y-1">
-                                          <p className="font-semibold" style={{color: 'var(--chart-color-bank)'}}>Bank Trajectory</p>
+                                          <p className="font-semibold text-gray-300">Bank Trajectory</p>
                                           <ul className="list-disc pl-4 text-xs text-slate-300 space-y-1.5">
                                               <li><strong>Starting Balance:</strong> Home Loan ({formatCurrency(loan.amount)}) minus Offset ({formatCurrency(loan.offsetBalance || 0)}) = <strong>{formatCurrency(bankPrincipal)}</strong>.</li>
                                               <li><strong>Repayments:</strong> Assumes you only pay the minimum required P&I ({formatCurrency(primaryLoanRepayment)}/mo).</li>
@@ -376,7 +393,7 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
                                       </div>
                                       
                                       <div className="space-y-1 mt-3">
-                                          <p className="font-semibold" style={{color: 'var(--chart-color-crown)'}}>Crown Money Trajectory</p>
+                                          <p className="font-semibold text-purple-300">Crown Money Trajectory</p>
                                           <ul className="list-disc pl-4 text-xs text-slate-300 space-y-1.5">
                                               <li><strong>Starting Balance:</strong> Home Loan ({formatCurrency(loan.amount)}) + Consolidated Debts ({formatCurrency(consolidatedAmount)}) minus Offset ({formatCurrency(loan.offsetBalance || 0)}) = <strong>{formatCurrency(crownPrincipal)}</strong>.</li>
                                               <li><strong>The Strategy:</strong> Crown's strategy is to aggressively pay down the principal by utilising <strong>all your surplus cashflow</strong>. 
@@ -393,8 +410,34 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
                                                       This surplus ({formatCurrency(crownSurplus + additionalMonthlyIncome)}) is automatically applied on top of minimum repayments ({formatCurrency(primaryLoanRepayment)}), resulting in a total monthly contribution of <strong>{formatCurrency(crownSurplus + additionalMonthlyIncome + primaryLoanRepayment)}</strong> directly against your debt.
                                                   </div>
                                               </li>
-                                              <li><strong>Offset Benefit:</strong> All income sits in the offset account, minimising daily interest before expenses are paid.</li>
+                                              <li><strong>Principal Paydown:</strong> Crown Money's strategy actively pays down the principal loan amount using your surplus, instead of just parking the money in an offset account.</li>
                                           </ul>
+                                      </div>
+                                      
+                                      <div className="mt-4 pt-2 border-t border-white/20">
+                                          <p className="font-semibold text-purple-300 text-xs mb-2">Crown Money Year-by-Year Breakdown</p>
+                                          <div className="max-h-40 overflow-y-auto bg-black/20 rounded border border-white/10 custom-scrollbar">
+                                              <table className="w-full text-[10px] text-right">
+                                                  <thead className="sticky top-0 bg-[#1e293b] text-slate-300 border-b border-white/10">
+                                                      <tr>
+                                                          <th className="text-left font-medium p-1.5 pl-2">Year</th>
+                                                          <th className="font-medium p-1.5">Balance</th>
+                                                          <th className="font-medium p-1.5">Principal Paid</th>
+                                                          <th className="font-medium p-1.5 pr-2">Interest Paid</th>
+                                                      </tr>
+                                                  </thead>
+                                                  <tbody className="text-slate-400 divide-y divide-white/5">
+                                                      {yearlyData.map((data, idx) => (
+                                                          <tr key={idx} className="hover:bg-white/5">
+                                                              <td className="text-left p-1.5 pl-2 font-mono">Year {data.year}</td>
+                                                              <td className="p-1.5 font-mono text-slate-300">{formatCurrency(data.balance)}</td>
+                                                              <td className="p-1.5 font-mono text-emerald-400">+{formatCurrency(data.principalPaid)}</td>
+                                                              <td className="p-1.5 pr-2 font-mono text-red-400">-{formatCurrency(data.interestPaid)}</td>
+                                                          </tr>
+                                                      ))}
+                                                  </tbody>
+                                              </table>
+                                          </div>
                                       </div>
                                   </div>
                               );
