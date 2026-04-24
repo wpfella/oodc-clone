@@ -355,26 +355,25 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
               <div className="flex items-center gap-2">
                   2. Total Debt Trajectory
                   <span onClick={(e) => e.stopPropagation()}>
-                      <Tooltip content={
+                      <Tooltip position="bottom" content={
                           <div className="space-y-3 w-80 text-sm text-left font-normal whitespace-normal">
                               <p className="font-bold border-b border-white/20 pb-1 text-white">Trajectory Calculation Logic</p>
                               
                               <div className="space-y-1">
                                   <p className="font-semibold" style={{color: 'var(--chart-color-bank)'}}>Bank Trajectory</p>
-                                  <ul className="list-disc pl-4 text-xs text-slate-300 space-y-1">
-                                      <li><strong>Starting Balance:</strong> Bank Home Loan Amount - Initial Offset Balance.</li>
-                                      <li><strong>Repayments:</strong> Minimum required P&I based on Bank Interest Rate.</li>
-                                      <li><strong>Interest:</strong> Standard daily calculation on remaining balance.</li>
+                                  <ul className="list-disc pl-4 text-xs text-slate-300 space-y-1.5">
+                                      <li><strong>Starting Balance:</strong> Home Loan Amount minus Offset Balance (from the <em>Current Loan</em> tab).</li>
+                                      <li><strong>Repayments:</strong> Assumes you only pay the minimum required P&I based on your Bank Interest Rate.</li>
+                                      <li><strong>Interest:</strong> Standard daily calculation on the remaining balance.</li>
                                   </ul>
                               </div>
                               
                               <div className="space-y-1 mt-3">
                                   <p className="font-semibold" style={{color: 'var(--chart-color-crown)'}}>Crown Money Trajectory</p>
-                                  <ul className="list-disc pl-4 text-xs text-slate-300 space-y-1">
-                                      <li><strong>Starting Balance:</strong> Bank Home Loan - Offset + All Consolidated Debts.</li>
-                                      <li><strong>Repayments:</strong> Minimum loan repayments PLUS all surplus monthly cashflow.</li>
-                                      <li><strong>Interest:</strong> Calculated daily using the single Crown Money Interest Rate.</li>
-                                      <li><strong>Offset Benefit:</strong> All income sits in the offset account, reducing daily interest.</li>
+                                  <ul className="list-disc pl-4 text-xs text-slate-300 space-y-1.5">
+                                      <li><strong>Starting Balance:</strong> Home Loan + All Consolidated Debts minus Offset.</li>
+                                      <li><strong>The Strategy:</strong> Crown's strategy is to aggressively pay down the principal by utilizing <strong>all your surplus cashflow</strong> (calculated in the <em>Income & Expenses</em> tab). This surplus is automatically applied on top of minimum repayments.</li>
+                                      <li><strong>Offset Benefit:</strong> All income sits in the offset account, minimizing daily interest before expenses are paid.</li>
                                   </ul>
                               </div>
                           </div>
