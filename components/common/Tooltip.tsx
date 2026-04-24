@@ -7,6 +7,7 @@ interface TooltipProps {
   children: React.ReactNode;
   position?: 'top' | 'bottom' | 'left' | 'right';
   className?: string;
+  innerClassName?: string;
 }
 
 const Tooltip: React.FC<TooltipProps> = ({
@@ -14,7 +15,8 @@ const Tooltip: React.FC<TooltipProps> = ({
   content,
   children,
   position = 'top',
-  className = ''
+  className = '',
+  innerClassName = ''
 }) => {
   const [isVisible, setIsVisible] = useState(false);
 
@@ -40,7 +42,7 @@ const Tooltip: React.FC<TooltipProps> = ({
     >
       {children}
       {isVisible && (
-        <div className={`absolute z-50 w-max max-w-xs p-2 text-xs font-medium text-white bg-slate-800 dark:bg-slate-700 rounded-lg shadow-lg animate-fade-in ${positionClasses[position]}`}>
+        <div className={`absolute z-50 w-max ${innerClassName || 'max-w-xs'} p-2 text-xs font-medium text-white bg-[#1e293b] rounded-lg shadow-lg animate-fade-in ${positionClasses[position]}`}>
           {text || content}
           <div className={`absolute w-0 h-0 border-4 border-transparent ${arrowClasses[position]}`}></div>
         </div>

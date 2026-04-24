@@ -355,7 +355,7 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
               <div className="flex items-center gap-2">
                   2. Total Debt Trajectory
                   <span onClick={(e) => e.stopPropagation()}>
-                      <Tooltip position="bottom" content={
+                      <Tooltip position="bottom" innerClassName="max-w-[90vw] min-w-[384px] resize overflow-auto custom-scrollbar" content={
                           (() => {
                               const bankPrincipal = loan.amount - (loan.offsetBalance || 0);
                               const consolidatedAmount = (appState.otherDebts || []).reduce((sum, d) => sum + d.amount, 0);
@@ -380,7 +380,7 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
                               }
 
                               return (
-                                  <div className="space-y-3 w-96 text-sm text-left font-normal whitespace-normal">
+                                  <div className="space-y-3 w-full h-full text-sm text-left font-normal whitespace-normal">
                                       <p className="font-bold border-b border-white/20 pb-1 text-white">Trajectory Calculation Logic</p>
                                       
                                       <div className="space-y-1">
