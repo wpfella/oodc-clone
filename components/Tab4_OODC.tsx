@@ -111,6 +111,7 @@ const CustomSnapshotTooltip = ({ active, payload, type }: any) => {
 
 const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => {
   const [additionalMonthlyIncome, setAdditionalMonthlyIncome] = useState(0);
+  const [showCalculationLogic, setShowCalculationLogic] = useState(false);
 
   const { loan, incomes, otherDebts, people } = appState;
   const { 
@@ -351,145 +352,152 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
       ) : (
         <Accordion items={[
           {
-          title: (
-              <div className="flex items-center gap-2">
-                  2. Total Debt Trajectory
-                  <span onClick={(e) => e.stopPropagation()}>
-                      <Tooltip position="bottom" innerClassName="max-w-[90vw] min-w-[384px] resize overflow-auto custom-scrollbar" content={
-                          (() => {
-                              const bankPrincipal = loan.amount - (loan.offsetBalance || 0);
-                              const consolidatedAmount = (appState.otherDebts || []).reduce((sum, d) => sum + d.amount, 0);
-                              const crownPrincipal = loan.amount + consolidatedAmount - (loan.offsetBalance || 0);
-                              const primaryLoanRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
-                              const livingExpenses = totalMonthlyIncome - primaryLoanRepayment - crownSurplus;
-                              
-                              const yearlyData = [];
-                              const schedule = crownMoneyLoanCalculation.amortizationSchedule;
-                              if (schedule) {
-                                  for (let y = 1; y <= Math.ceil(schedule.length / 12); y++) {
-                                      const yearSlice = schedule.slice((y - 1) * 12, y * 12);
-                                      if (yearSlice.length > 0) {
-                                          yearlyData.push({
-                                              year: y,
-                                              balance: yearSlice[yearSlice.length - 1].totalRemainingBalance || yearSlice[yearSlice.length - 1].remainingBalance,
-                                              principalPaid: yearSlice.reduce((sum, p) => sum + p.principalPaid, 0),
-                                              interestPaid: yearSlice.reduce((sum, p) => sum + p.interestPaid, 0)
-                                          });
-                                      }
-                                  }
-                              }
-
-                              return (
-                                  <div className="space-y-3 w-full h-full text-sm text-left font-normal whitespace-normal">
-                                      <p className="font-bold border-b border-white/20 pb-1 text-white">Trajectory Calculation Logic</p>
-                                      
-                                      <div className="space-y-1">
-                                          <p className="font-semibold text-gray-300">Bank Trajectory</p>
-                                          <ul className="list-disc pl-4 text-xs text-slate-300 space-y-1.5">
-                                              <li><strong>Starting Balance:</strong> Home Loan ({formatCurrency(loan.amount)}) minus Offset ({formatCurrency(loan.offsetBalance || 0)}) = <strong>{formatCurrency(bankPrincipal)}</strong>.</li>
-                                              <li><strong>Repayments:</strong> Assumes you only pay the minimum required P&I ({formatCurrency(primaryLoanRepayment)}/mo).</li>
-                                              <li><strong>Interest:</strong> Standard daily calculation.</li>
-                                          </ul>
-                                      </div>
-                                      
-                                      <div className="space-y-1 mt-3">
-                                          <p className="font-semibold text-purple-300">Crown Money Trajectory</p>
-                                          <ul className="list-disc pl-4 text-xs text-slate-300 space-y-1.5">
-                                              <li><strong>Starting Balance:</strong> Home Loan ({formatCurrency(loan.amount)}) + Consolidated Debts ({formatCurrency(consolidatedAmount)}) minus Offset ({formatCurrency(loan.offsetBalance || 0)}) = <strong>{formatCurrency(crownPrincipal)}</strong>.</li>
-                                              <li><strong>The Strategy:</strong> Crown's strategy is to aggressively pay down the principal by utilising <strong>all your surplus cashflow</strong>. 
-                                                  <div className="mt-1.5 p-2 bg-white/5 rounded border border-white/10 space-y-1 text-[11px] font-mono">
-                                                      <div className="flex justify-between"><span>Monthly Income:</span> <span>{formatCurrency(totalMonthlyIncome)}</span></div>
-                                                      <div className="flex justify-between text-red-300"><span>Less Expenses:</span> <span>-{formatCurrency(livingExpenses)}</span></div>
-                                                      <div className="flex justify-between text-red-300"><span>Less Min Repayment:</span> <span>-{formatCurrency(primaryLoanRepayment)}</span></div>
-                                                      {additionalMonthlyIncome > 0 && <div className="flex justify-between text-green-300"><span>Plus Simulated Income:</span> <span>+{formatCurrency(additionalMonthlyIncome)}</span></div>}
-                                                      <div className="flex justify-between border-t border-white/20 pt-1 mt-1 font-bold text-emerald-300">
-                                                          <span>Monthly Surplus:</span> <span>{formatCurrency(crownSurplus + additionalMonthlyIncome)}</span>
-                                                      </div>
-                                                  </div>
-                                                  <div className="mt-1.5">
-                                                      This surplus ({formatCurrency(crownSurplus + additionalMonthlyIncome)}) is automatically applied on top of minimum repayments ({formatCurrency(primaryLoanRepayment)}), resulting in a total monthly contribution of <strong>{formatCurrency(crownSurplus + additionalMonthlyIncome + primaryLoanRepayment)}</strong> directly against your debt.
-                                                  </div>
-                                              </li>
-                                              <li><strong>Principal Paydown:</strong> Crown Money's strategy actively pays down the principal loan amount using your surplus, instead of just parking the money in an offset account.</li>
-                                          </ul>
-                                      </div>
-                                      
-                                      <div className="mt-4 pt-2 border-t border-white/20">
-                                          <p className="font-semibold text-purple-300 text-xs mb-2">Crown Money Year-by-Year Breakdown</p>
-                                          <div className="max-h-40 overflow-y-auto bg-black/20 rounded border border-white/10 custom-scrollbar">
-                                              <table className="w-full text-[10px] text-right">
-                                                  <thead className="sticky top-0 bg-[#1e293b] text-slate-300 border-b border-white/10">
-                                                      <tr>
-                                                          <th className="text-left font-medium p-1.5 pl-2">Year</th>
-                                                          <th className="font-medium p-1.5">Balance</th>
-                                                          <th className="font-medium p-1.5">Principal Paid</th>
-                                                          <th className="font-medium p-1.5 pr-2">Interest Paid</th>
-                                                      </tr>
-                                                  </thead>
-                                                  <tbody className="text-slate-400 divide-y divide-white/5">
-                                                      {yearlyData.map((data, idx) => (
-                                                          <tr key={idx} className="hover:bg-white/5">
-                                                              <td className="text-left p-1.5 pl-2 font-mono">Year {data.year}</td>
-                                                              <td className="p-1.5 font-mono text-slate-300">{formatCurrency(data.balance)}</td>
-                                                              <td className="p-1.5 font-mono text-emerald-400">+{formatCurrency(data.principalPaid)}</td>
-                                                              <td className="p-1.5 pr-2 font-mono text-red-400">-{formatCurrency(data.interestPaid)}</td>
-                                                          </tr>
-                                                      ))}
-                                                  </tbody>
-                                              </table>
-                                          </div>
-                                      </div>
-                                  </div>
-                              );
-                          })()
-                      }>
-                          <InfoIcon className="h-5 w-5 cursor-help text-[var(--text-color-muted)] hover:text-[var(--title-color)] transition-colors" />
-                      </Tooltip>
-                  </span>
-              </div>
-          ),
+          title: "2. Total Debt Trajectory",
           content: (
-            <>
-                <p className="text-sm text-[var(--text-color-muted)] mb-6">
-                    This chart shows the Bank's **home loan** trajectory vs. Crown Money's **total consolidated debt** trajectory.
-                </p>
-                <div style={{ width: '100%', height: 450 }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={loanBalanceChartData} margin={{ top: 10, right: 30, left: 10, bottom: 40 }}>
-                            <defs>
-                                <linearGradient id="colorCrown" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#5B21B6" stopOpacity={0.2}/>
-                                    <stop offset="95%" stopColor="#5B21B6" stopOpacity={0}/>
-                                </linearGradient>
-                                <linearGradient id="colorBank" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#9ca3af" stopOpacity={0.1}/>
-                                    <stop offset="95%" stopColor="#9ca3af" stopOpacity={0}/>
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-color)" opacity={0.4} />
-                            <XAxis dataKey="year" type="number" stroke="var(--text-color)" tick={{ fontSize: 11, fontWeight: 'bold' }} tickFormatter={(val) => `${val.toFixed(0)}`} label={{ value: 'Years', position: 'bottom', offset: 20, fontSize: 12, fill: 'var(--text-color-muted)' }} />
-                            <YAxis stroke="var(--text-color)" tickFormatter={formatChartCurrency} tick={{ fontSize: 11, fontWeight: 'bold' }} />
-                            <RechartsTooltip content={<CustomDebtTooltip formatter={formatChartCurrency} />} />
-                            <Legend verticalAlign="top" wrapperStyle={{ paddingBottom: '30px', fontSize: '12px', fontWeight: 'bold' }} />
-                            
-                            {isCrownLoanValid && isBankLoanValid && crownMoneyLoanCalculation.termInYears < bankLoanCalculation.termInYears && (
-                                <ReferenceArea 
-                                    x1={crownMoneyLoanCalculation.termInYears} 
-                                    x2={bankLoanCalculation.termInYears} 
-                                    fill="#10b981" 
-                                    fillOpacity={0.12}
-                                    {...({} as any)}
-                                >
-                                    <Label value="Savings & Investment Period" angle={-90} position="inside" fill="#10b981" fontWeight="bold" fontSize={11} />
-                                </ReferenceArea>
-                            )}
+            (() => {
+                const bankPrincipal = loan.amount - (loan.offsetBalance || 0);
+                const consolidatedAmount = (appState.otherDebts || []).reduce((sum, d) => sum + d.amount, 0);
+                const crownPrincipal = loan.amount + consolidatedAmount - (loan.offsetBalance || 0);
+                const primaryLoanRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
+                const livingExpenses = totalMonthlyIncome - primaryLoanRepayment - crownSurplus;
+                
+                const yearlyData = [];
+                const schedule = crownMoneyLoanCalculation.amortizationSchedule;
+                if (schedule) {
+                    for (let y = 1; y <= Math.ceil(schedule.length / 12); y++) {
+                        const yearSlice = schedule.slice((y - 1) * 12, y * 12);
+                        if (yearSlice.length > 0) {
+                            yearlyData.push({
+                                year: y,
+                                balance: yearSlice[yearSlice.length - 1].totalRemainingBalance || yearSlice[yearSlice.length - 1].remainingBalance,
+                                principalPaid: yearSlice.reduce((sum, p) => sum + p.principalPaid, 0),
+                                interestPaid: yearSlice.reduce((sum, p) => sum + p.interestPaid, 0)
+                            });
+                        }
+                    }
+                }
 
-                            <Area type="linear" dataKey="Bank" stroke="#9ca3af" fill="url(#colorBank)" strokeWidth={2} name="Bank" />
-                            <Area type="linear" dataKey="Crown Money" stroke="#5B21B6" fill="url(#colorCrown)" strokeWidth={4} name="Crown Money" />
-                        </AreaChart>
-                    </ResponsiveContainer>
-                </div>
-            </>
+                return (
+                    <>
+                        <p className="text-sm text-[var(--text-color-muted)] mb-6">
+                            This chart shows the Bank's **home loan** trajectory vs. Crown Money's **total consolidated debt** trajectory.
+                        </p>
+                        <div style={{ width: '100%', height: 450 }}>
+                            <ResponsiveContainer width="100%" height="100%">
+                                <AreaChart data={loanBalanceChartData} margin={{ top: 10, right: 30, left: 10, bottom: 40 }}>
+                                    <defs>
+                                        <linearGradient id="colorCrown" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#5B21B6" stopOpacity={0.2}/>
+                                            <stop offset="95%" stopColor="#5B21B6" stopOpacity={0}/>
+                                        </linearGradient>
+                                        <linearGradient id="colorBank" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#9ca3af" stopOpacity={0.1}/>
+                                            <stop offset="95%" stopColor="#9ca3af" stopOpacity={0}/>
+                                        </linearGradient>
+                                    </defs>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-color)" opacity={0.4} />
+                                    <XAxis dataKey="year" type="number" stroke="var(--text-color)" tick={{ fontSize: 11, fontWeight: 'bold' }} tickFormatter={(val) => `${val.toFixed(0)}`} label={{ value: 'Years', position: 'bottom', offset: 20, fontSize: 12, fill: 'var(--text-color-muted)' }} />
+                                    <YAxis stroke="var(--text-color)" tickFormatter={formatChartCurrency} tick={{ fontSize: 11, fontWeight: 'bold' }} />
+                                    <RechartsTooltip content={<CustomDebtTooltip formatter={formatChartCurrency} />} />
+                                    <Legend verticalAlign="top" wrapperStyle={{ paddingBottom: '30px', fontSize: '12px', fontWeight: 'bold' }} />
+                                    
+                                    {isCrownLoanValid && isBankLoanValid && crownMoneyLoanCalculation.termInYears < bankLoanCalculation.termInYears && (
+                                        <ReferenceArea 
+                                            x1={crownMoneyLoanCalculation.termInYears} 
+                                            x2={bankLoanCalculation.termInYears} 
+                                            fill="#10b981" 
+                                            fillOpacity={0.12}
+                                            {...({} as any)}
+                                        >
+                                            <Label value="Savings & Investment Period" angle={-90} position="inside" fill="#10b981" fontWeight="bold" fontSize={11} />
+                                        </ReferenceArea>
+                                    )}
+
+                                    <Area type="linear" dataKey="Bank" stroke="#9ca3af" fill="url(#colorBank)" strokeWidth={2} name="Bank" />
+                                    <Area type="linear" dataKey="Crown Money" stroke="#5B21B6" fill="url(#colorCrown)" strokeWidth={4} name="Crown Money" />
+                                </AreaChart>
+                            </ResponsiveContainer>
+                        </div>
+                        
+                        <div className="mt-6 flex flex-col items-center">
+                            <button 
+                                onClick={() => setShowCalculationLogic(!showCalculationLogic)}
+                                className="flex items-center gap-2 text-sm text-[var(--chart-color-wealth)] hover:text-white transition-colors py-2 px-4 rounded-full border border-[var(--chart-color-wealth)]/30 hover:bg-[var(--chart-color-wealth)]/10"
+                            >
+                                <InfoIcon className="h-4 w-4" />
+                                {showCalculationLogic ? 'Hide Calculation Logic' : 'Show how it is calculated'}
+                            </button>
+                            
+                            {showCalculationLogic && (
+                                <div className="mt-4 p-4 md:p-6 bg-[#1e293b] rounded-xl border border-white/10 shadow-lg animate-fade-in text-sm font-normal w-full">
+                                    <h4 className="font-bold text-lg border-b border-white/20 pb-2 mb-4 text-white">Trajectory Calculation Logic</h4>
+                                    
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div className="space-y-4">
+                                            <div className="space-y-2">
+                                                <p className="font-semibold text-gray-300 text-base">Bank Trajectory</p>
+                                                <ul className="list-disc pl-5 text-sm text-slate-300 space-y-2">
+                                                    <li><strong>Starting Balance:</strong> Home Loan ({formatCurrency(loan.amount)}) minus Offset ({formatCurrency(loan.offsetBalance || 0)}) = <strong>{formatCurrency(bankPrincipal)}</strong>.</li>
+                                                    <li><strong>Repayments:</strong> Assumes you only pay the minimum required P&I ({formatCurrency(primaryLoanRepayment)}/mo).</li>
+                                                    <li><strong>Interest:</strong> Standard daily calculation.</li>
+                                                </ul>
+                                            </div>
+                                            
+                                            <div className="space-y-2 mt-4">
+                                                <p className="font-semibold text-purple-300 text-base">Crown Money Trajectory</p>
+                                                <ul className="list-disc pl-5 text-sm text-slate-300 space-y-2">
+                                                    <li><strong>Starting Balance:</strong> Home Loan ({formatCurrency(loan.amount)}) + Consolidated Debts ({formatCurrency(consolidatedAmount)}) minus Offset ({formatCurrency(loan.offsetBalance || 0)}) = <strong>{formatCurrency(crownPrincipal)}</strong>.</li>
+                                                    <li><strong>The Strategy:</strong> Crown's strategy is to aggressively pay down the principal by utilising <strong>all your surplus cashflow</strong>. 
+                                                        <div className="mt-2 p-3 bg-white/5 rounded-lg border border-white/10 space-y-1.5 font-mono text-xs shadow-inner">
+                                                            <div className="flex justify-between"><span>Monthly Income:</span> <span>{formatCurrency(totalMonthlyIncome)}</span></div>
+                                                            <div className="flex justify-between text-red-300"><span>Less Expenses:</span> <span>-{formatCurrency(livingExpenses)}</span></div>
+                                                            <div className="flex justify-between text-red-300"><span>Less Min Repayment:</span> <span>-{formatCurrency(primaryLoanRepayment)}</span></div>
+                                                            {additionalMonthlyIncome > 0 && <div className="flex justify-between text-green-300"><span>Plus Simulated Income:</span> <span>+{formatCurrency(additionalMonthlyIncome)}</span></div>}
+                                                            <div className="flex justify-between border-t border-white/20 pt-2 mt-2 font-bold text-emerald-300 text-sm">
+                                                                <span>Monthly Surplus:</span> <span>{formatCurrency(crownSurplus + additionalMonthlyIncome)}</span>
+                                                            </div>
+                                                        </div>
+                                                        <div className="mt-2 text-slate-300">
+                                                            This surplus ({formatCurrency(crownSurplus + additionalMonthlyIncome)}) is automatically applied on top of minimum repayments ({formatCurrency(primaryLoanRepayment)}), resulting in a total monthly contribution of <strong>{formatCurrency(crownSurplus + additionalMonthlyIncome + primaryLoanRepayment)}</strong> directly against your debt.
+                                                        </div>
+                                                    </li>
+                                                    <li><strong>Principal Paydown:</strong> Crown Money's strategy actively pays down the principal loan amount using your surplus, instead of just parking the money in an offset account.</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                        
+                                        <div className="flex flex-col h-full">
+                                            <p className="font-semibold text-purple-300 text-base mb-3">Crown Money Year-by-Year Breakdown</p>
+                                            <div className="flex-1 min-h-[300px] max-h-[500px] overflow-y-auto bg-black/20 rounded-lg border border-white/10 custom-scrollbar shadow-inner">
+                                                <table className="w-full text-xs text-right">
+                                                    <thead className="sticky top-0 bg-[#1e293b] text-slate-300 border-b border-white/10 shadow-sm">
+                                                        <tr>
+                                                            <th className="text-left font-medium p-3 pl-4">Year</th>
+                                                            <th className="font-medium p-3">Balance</th>
+                                                            <th className="font-medium p-3">Principal Paid</th>
+                                                            <th className="font-medium p-3 pr-4">Interest Paid</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="text-slate-400 divide-y divide-white/5">
+                                                        {yearlyData.map((data, idx) => (
+                                                            <tr key={idx} className="hover:bg-white/5 transition-colors">
+                                                                <td className="text-left p-3 pl-4 font-mono">Year {data.year}</td>
+                                                                <td className="p-3 font-mono text-slate-300">{formatCurrency(data.balance)}</td>
+                                                                <td className="p-3 font-mono text-emerald-400">+{formatCurrency(data.principalPaid)}</td>
+                                                                <td className="p-3 pr-4 font-mono text-red-400">-{formatCurrency(data.interestPaid)}</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </>
+                );
+            })()
           )
       },
       {
