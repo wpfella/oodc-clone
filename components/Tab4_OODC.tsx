@@ -356,27 +356,49 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
                   2. Total Debt Trajectory
                   <span onClick={(e) => e.stopPropagation()}>
                       <Tooltip position="bottom" content={
-                          <div className="space-y-3 w-80 text-sm text-left font-normal whitespace-normal">
-                              <p className="font-bold border-b border-white/20 pb-1 text-white">Trajectory Calculation Logic</p>
-                              
-                              <div className="space-y-1">
-                                  <p className="font-semibold" style={{color: 'var(--chart-color-bank)'}}>Bank Trajectory</p>
-                                  <ul className="list-disc pl-4 text-xs text-slate-300 space-y-1.5">
-                                      <li><strong>Starting Balance:</strong> Home Loan Amount minus Offset Balance (from the <em>Current Loan</em> tab).</li>
-                                      <li><strong>Repayments:</strong> Assumes you only pay the minimum required P&I based on your Bank Interest Rate.</li>
-                                      <li><strong>Interest:</strong> Standard daily calculation on the remaining balance.</li>
-                                  </ul>
-                              </div>
-                              
-                              <div className="space-y-1 mt-3">
-                                  <p className="font-semibold" style={{color: 'var(--chart-color-crown)'}}>Crown Money Trajectory</p>
-                                  <ul className="list-disc pl-4 text-xs text-slate-300 space-y-1.5">
-                                      <li><strong>Starting Balance:</strong> Home Loan + All Consolidated Debts minus Offset.</li>
-                                      <li><strong>The Strategy:</strong> Crown's strategy is to aggressively pay down the principal by utilizing <strong>all your surplus cashflow</strong> (calculated in the <em>Income & Expenses</em> tab). This surplus is automatically applied on top of minimum repayments.</li>
-                                      <li><strong>Offset Benefit:</strong> All income sits in the offset account, minimizing daily interest before expenses are paid.</li>
-                                  </ul>
-                              </div>
-                          </div>
+                          (() => {
+                              const bankPrincipal = loan.amount - (loan.offsetBalance || 0);
+                              const consolidatedAmount = (appState.otherDebts || []).reduce((sum, d) => sum + d.amount, 0);
+                              const crownPrincipal = loan.amount + consolidatedAmount - (loan.offsetBalance || 0);
+                              const primaryLoanRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
+                              const livingExpenses = totalMonthlyIncome - primaryLoanRepayment - crownSurplus;
+                              return (
+                                  <div className="space-y-3 w-80 text-sm text-left font-normal whitespace-normal">
+                                      <p className="font-bold border-b border-white/20 pb-1 text-white">Trajectory Calculation Logic</p>
+                                      
+                                      <div className="space-y-1">
+                                          <p className="font-semibold" style={{color: 'var(--chart-color-bank)'}}>Bank Trajectory</p>
+                                          <ul className="list-disc pl-4 text-xs text-slate-300 space-y-1.5">
+                                              <li><strong>Starting Balance:</strong> Home Loan ({formatCurrency(loan.amount)}) minus Offset ({formatCurrency(loan.offsetBalance || 0)}) = <strong>{formatCurrency(bankPrincipal)}</strong>.</li>
+                                              <li><strong>Repayments:</strong> Assumes you only pay the minimum required P&I ({formatCurrency(primaryLoanRepayment)}/mo).</li>
+                                              <li><strong>Interest:</strong> Standard daily calculation.</li>
+                                          </ul>
+                                      </div>
+                                      
+                                      <div className="space-y-1 mt-3">
+                                          <p className="font-semibold" style={{color: 'var(--chart-color-crown)'}}>Crown Money Trajectory</p>
+                                          <ul className="list-disc pl-4 text-xs text-slate-300 space-y-1.5">
+                                              <li><strong>Starting Balance:</strong> Home Loan ({formatCurrency(loan.amount)}) + Consolidated Debts ({formatCurrency(consolidatedAmount)}) minus Offset ({formatCurrency(loan.offsetBalance || 0)}) = <strong>{formatCurrency(crownPrincipal)}</strong>.</li>
+                                              <li><strong>The Strategy:</strong> Crown's strategy is to aggressively pay down the principal by utilising <strong>all your surplus cashflow</strong>. 
+                                                  <div className="mt-1.5 p-2 bg-white/5 rounded border border-white/10 space-y-1 text-[11px] font-mono">
+                                                      <div className="flex justify-between"><span>Monthly Income:</span> <span>{formatCurrency(totalMonthlyIncome)}</span></div>
+                                                      <div className="flex justify-between text-red-300"><span>Less Expenses:</span> <span>-{formatCurrency(livingExpenses)}</span></div>
+                                                      <div className="flex justify-between text-red-300"><span>Less Min Repayment:</span> <span>-{formatCurrency(primaryLoanRepayment)}</span></div>
+                                                      {additionalMonthlyIncome > 0 && <div className="flex justify-between text-green-300"><span>Plus Simulated Income:</span> <span>+{formatCurrency(additionalMonthlyIncome)}</span></div>}
+                                                      <div className="flex justify-between border-t border-white/20 pt-1 mt-1 font-bold text-emerald-300">
+                                                          <span>Monthly Surplus:</span> <span>{formatCurrency(crownSurplus + additionalMonthlyIncome)}</span>
+                                                      </div>
+                                                  </div>
+                                                  <div className="mt-1.5">
+                                                      This surplus ({formatCurrency(crownSurplus + additionalMonthlyIncome)}) is automatically applied on top of minimum repayments ({formatCurrency(primaryLoanRepayment)}), resulting in a total monthly contribution of <strong>{formatCurrency(crownSurplus + additionalMonthlyIncome + primaryLoanRepayment)}</strong> directly against your debt.
+                                                  </div>
+                                              </li>
+                                              <li><strong>Offset Benefit:</strong> All income sits in the offset account, minimising daily interest before expenses are paid.</li>
+                                          </ul>
+                                      </div>
+                                  </div>
+                              );
+                          })()
                       }>
                           <InfoIcon className="h-5 w-5 cursor-help text-[var(--text-color-muted)] hover:text-[var(--title-color)] transition-colors" />
                       </Tooltip>
