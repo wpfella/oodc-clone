@@ -351,7 +351,39 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
       ) : (
         <Accordion items={[
           {
-          title: "2. Total Debt Trajectory",
+          title: (
+              <div className="flex items-center gap-2">
+                  2. Total Debt Trajectory
+                  <span onClick={(e) => e.stopPropagation()}>
+                      <Tooltip content={
+                          <div className="space-y-3 w-80 text-sm text-left font-normal whitespace-normal">
+                              <p className="font-bold border-b border-white/20 pb-1 text-white">Trajectory Calculation Logic</p>
+                              
+                              <div className="space-y-1">
+                                  <p className="font-semibold" style={{color: 'var(--chart-color-bank)'}}>Bank Trajectory</p>
+                                  <ul className="list-disc pl-4 text-xs text-slate-300 space-y-1">
+                                      <li><strong>Starting Balance:</strong> Bank Home Loan Amount - Initial Offset Balance.</li>
+                                      <li><strong>Repayments:</strong> Minimum required P&I based on Bank Interest Rate.</li>
+                                      <li><strong>Interest:</strong> Standard daily calculation on remaining balance.</li>
+                                  </ul>
+                              </div>
+                              
+                              <div className="space-y-1 mt-3">
+                                  <p className="font-semibold" style={{color: 'var(--chart-color-crown)'}}>Crown Money Trajectory</p>
+                                  <ul className="list-disc pl-4 text-xs text-slate-300 space-y-1">
+                                      <li><strong>Starting Balance:</strong> Bank Home Loan - Offset + All Consolidated Debts.</li>
+                                      <li><strong>Repayments:</strong> Minimum loan repayments PLUS all surplus monthly cashflow.</li>
+                                      <li><strong>Interest:</strong> Calculated daily using the single Crown Money Interest Rate.</li>
+                                      <li><strong>Offset Benefit:</strong> All income sits in the offset account, reducing daily interest.</li>
+                                  </ul>
+                              </div>
+                          </div>
+                      }>
+                          <InfoIcon className="h-5 w-5 cursor-help text-[var(--text-color-muted)] hover:text-[var(--title-color)] transition-colors" />
+                      </Tooltip>
+                  </span>
+              </div>
+          ),
           content: (
             <>
                 <p className="text-sm text-[var(--text-color-muted)] mb-6">
