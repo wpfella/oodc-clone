@@ -124,7 +124,7 @@ export const calculateAmortization = (
         const investmentPortfolioSchedule: { month: number, value: number }[] = [];
         
         const today = new Date();
-        const futureChangesByMonth: Record<number, number> = {};
+        const futureChangeDeltas: Record<number, number> = {};
         futureChanges.forEach(change => {
             const startDate = new Date(change.startDate);
             const startMonth = Math.max(0, (startDate.getFullYear() - today.getFullYear()) * 12 + startDate.getMonth() - today.getMonth());
@@ -132,8 +132,10 @@ export const calculateAmortization = (
                 ? MAX_MONTHS 
                 : (new Date(change.endDate).getFullYear() - today.getFullYear()) * 12 + new Date(change.endDate).getMonth() - today.getMonth();
             const monthlyChange = getMonthlyAmount(change.changeAmount, change.frequency) * (change.type === 'income' ? 1 : -1);
-            for (let m = startMonth; m <= endMonth; m++) {
-                futureChangesByMonth[m] = (futureChangesByMonth[m] || 0) + monthlyChange;
+            
+            futureChangeDeltas[startMonth] = (futureChangeDeltas[startMonth] || 0) + monthlyChange;
+            if (endMonth + 1 <= MAX_MONTHS) {
+                futureChangeDeltas[endMonth + 1] = (futureChangeDeltas[endMonth + 1] || 0) - monthlyChange;
             }
         });
 
@@ -148,6 +150,7 @@ export const calculateAmortization = (
         }
 
         const MAX_SAFE_BALANCE = amount * 10; 
+        let currentSurplusChange = 0;
 
         for (let month = 1; month <= MAX_MONTHS; month++) {
             if (lumpSumChangesByMonth[month - 1]) {
@@ -167,7 +170,7 @@ export const calculateAmortization = (
             }
             
             if (balance > MAX_SAFE_BALANCE) {
-                 return { termInYears: Infinity, totalInterest: Infinity, totalPaid: Infinity, amortizationSchedule: [] };
+                 return { termInYears: Infinity, totalInterest: Infinity, totalPaid: Infinity, amortizationSchedule: [], errorMessage: "Loan balance is growing uncontrollably. The entered repayments or surplus cannot service the loan." };
             }
 
             if (loanType === 'IO' && month === ioMonths + 1) {
@@ -180,7 +183,9 @@ export const calculateAmortization = (
 
             const effectiveOffset = Math.min(balance, currentOffsetBalance);
             const interestPaid = (balance - effectiveOffset) * monthlyRate;
-            const surplusChangeForMonth = futureChangesByMonth[month - 1] || 0;
+            
+            currentSurplusChange += (futureChangeDeltas[month - 1] || 0);
+            const surplusChangeForMonth = currentSurplusChange;
             let totalPayment = currentMonthlyRepayment;
 
             if (strategy === 'crown') {
@@ -234,7 +239,7 @@ export const calculateAmortization = (
         };
     } catch (e) {
         console.error("Error in calculateAmortization", e);
-        return { termInYears: Infinity, totalInterest: 0, totalPaid: 0, amortizationSchedule: [] };
+        return { termInYears: Infinity, totalInterest: 0, totalPaid: 0, amortizationSchedule: [], errorMessage: "A calculation error occurred." };
     }
 };
 
@@ -352,14 +357,18 @@ export const useMortgageCalculations = (appState: AppState) => {
         try {
             const { crownSurplus } = budgetCalculations;
             const primaryLoanRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
-            if ((crownSurplus + primaryLoanRepayment) <= 0) throw new Error("No surplus");
+            if ((crownSurplus + primaryLoanRepayment) <= 0) {
+                return { termInYears: Infinity, totalInterest: Infinity, totalPaid: Infinity, amortizationSchedule: [], errorMessage: "Your entered repayments or surplus cannot service the loan. Please increase your income, reduce expenses, or increase repayments." };
+            }
             const consolidatedAmount = (otherDebts || []).reduce((sum, d) => sum + d.amount, 0);
             const crownLoanDetailsForCalc = { amount: (loan.amount + consolidatedAmount), interestRate: crownMoneyInterestRate, repayment: crownSurplus + primaryLoanRepayment, frequency: 'monthly' as const, offsetBalance: loan.offsetBalance };
             const result = calculateAmortization(crownLoanDetailsForCalc, { futureChanges: allFutureChanges, futureLumpSums, strategy: 'crown' });
-            if (result.termInYears === Infinity) throw new Error("Infinite term");
+            if (result.termInYears === Infinity) {
+                return { termInYears: Infinity, totalInterest: Infinity, totalPaid: Infinity, amortizationSchedule: [], errorMessage: result.errorMessage || "The loan cannot be paid off with the current surplus and repayments." };
+            }
             return { ...result, amortizationSchedule: (result.amortizationSchedule || []).map(point => ({ ...point, totalRemainingBalance: point.remainingBalance })) };
         } catch (e) {
-            return { termInYears: Infinity, totalInterest: Infinity, totalPaid: Infinity, amortizationSchedule: [] };
+            return { termInYears: Infinity, totalInterest: Infinity, totalPaid: Infinity, amortizationSchedule: [], errorMessage: "A calculation error occurred." };
         }
     }, [loan, otherDebts, budgetCalculations, crownMoneyInterestRate, allFutureChanges, futureLumpSums]);
 
@@ -424,6 +433,12 @@ export const useMortgageCalculations = (appState: AppState) => {
                             cumulativeMonthsOffset += Math.ceil(payoffCalc.termInYears * 12);
                             accumulatedFreedUpRepayments += crownMinRepayment; 
                             payoffBreakpoints.push({ year: cumulativeMonthsOffset / 12, age: youngestPersonAge + (cumulativeMonthsOffset / 12), label: `${prop.address} Paid Off` });
+                        } else {
+                            const scheduleItem = investmentPayoffSchedule.find(p => p.propertyId === prop.id);
+                            if (scheduleItem) {
+                                scheduleItem.crown = { termInYears: Infinity, totalInterest: Infinity, amortizationSchedule: [], errorMessage: payoffCalc.errorMessage || "The investment loan cannot be paid off with the snowball strategy." };
+                            }
+                            break; 
                         }
                     }
                     totalCrownTerm = (cumulativeMonthsOffset - primaryPayoffMonths) / 12;

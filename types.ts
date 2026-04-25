@@ -151,6 +151,7 @@ export interface LoanSummary {
   payoffYears?: number;
   monthlyRepayment?: number;
   amortizationSchedule: AmortizationDataPoint[];
+  errorMessage?: string;
 }
 
 export interface AppState {
