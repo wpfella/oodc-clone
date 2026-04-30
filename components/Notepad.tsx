@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { auth, db } from '../firebase';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 
 interface Props {
   isOpen: boolean;
@@ -24,19 +26,53 @@ function openNotepadDB(): Promise<IDBDatabase> {
 }
 
 async function saveNote(html: string, noteKey: string) {
-  const db = await openNotepadDB();
-  return new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
+  // Always save locally
+  const idb = await openNotepadDB();
+  await new Promise<void>((resolve, reject) => {
+    const tx = idb.transaction(STORE_NAME, 'readwrite');
     tx.objectStore(STORE_NAME).put({ id: noteKey, html, updatedAt: new Date().toISOString() });
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
+
+  // Try saving to cloud if logged in
+  if (auth.currentUser) {
+    try {
+      await setDoc(doc(db, 'users', auth.currentUser.uid, 'notes', noteKey), {
+        html,
+        updatedAt: new Date().toISOString()
+      });
+    } catch (err) {
+      console.warn("Failed to sync note to cloud", err);
+    }
+  }
 }
 
 async function loadNote(noteKey: string): Promise<string> {
-  const db = await openNotepadDB();
+  // Try cloud first if logged in
+  if (auth.currentUser) {
+    try {
+      const snap = await getDoc(doc(db, 'users', auth.currentUser.uid, 'notes', noteKey));
+      if (snap.exists()) {
+        const cloudHtml = snap.data().html || '';
+        
+        // Cache to local IDB silently
+        openNotepadDB().then(idb => {
+          const tx = idb.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put({ id: noteKey, html: cloudHtml, updatedAt: new Date().toISOString() });
+        }).catch(() => {});
+
+        return cloudHtml;
+      }
+    } catch (err) {
+      console.warn("Failed to fetch note from cloud, falling back to local.", err);
+    }
+  }
+
+  // Fallback to local
+  const idb = await openNotepadDB();
   return new Promise<string>((resolve) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
+    const tx = idb.transaction(STORE_NAME, 'readonly');
     const req = tx.objectStore(STORE_NAME).get(noteKey);
     req.onsuccess = () => resolve(req.result?.html || '');
     req.onerror = () => resolve('');
@@ -51,8 +87,13 @@ const Notepad: React.FC<Props> = ({ isOpen, onClose, noteKey = 'main_note' }) =>
   const editorRef = useRef<HTMLDivElement>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
   const [wordCount, setWordCount] = useState(0);
+  const [isCloudSyncActive, setIsCloudSyncActive] = useState(false);
   const [activeFormats, setActiveFormats] = useState({ bold: false, italic: false, underline: false, strikeThrough: false });
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
+
+  useEffect(() => {
+    setIsCloudSyncActive(!!auth.currentUser);
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && editorRef.current) {
@@ -283,7 +324,9 @@ const Notepad: React.FC<Props> = ({ isOpen, onClose, noteKey = 'main_note' }) =>
         {/* Footer */}
         <div className="px-4 py-2 border-t border-[var(--border-color)] bg-[var(--bg-color)] flex items-center justify-between text-xs text-[var(--text-color-muted)]">
           <span>Ctrl+B Bold · Ctrl+I Italic · Ctrl+U Underline · Ctrl+S Save</span>
-          <span>Auto-saved to browser IndexedDB</span>
+          <span className="flex items-center gap-1">
+            {isCloudSyncActive ? '☁️ Cloud Sync Active' : '💾 Local Save Only'}
+          </span>
         </div>
       </div>
     </div>
