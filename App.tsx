@@ -871,7 +871,7 @@ const App: React.FC = () => {
           </div>
       </Modal>
       
-      <Notepad isOpen={isNotepadOpen} onClose={() => setIsNotepadOpen(false)} />
+      <Notepad isOpen={isNotepadOpen} onClose={() => setIsNotepadOpen(false)} noteKey={appState.clientEmail || 'main_note'} />
       </div>
     </div>
   );

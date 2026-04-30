@@ -69,7 +69,8 @@ interface AmortizationConfig {
         loanInterestRate: number;
         marginalTaxRate: number;
         percentage: number;
-    }
+    };
+    startMonthOffset?: number;
 }
 
 export const calculateAmortization = (
@@ -91,7 +92,8 @@ export const calculateAmortization = (
             futureChanges = [],
             futureLumpSums = [],
             strategy = 'bank',
-            debtRecyclingConfig
+            debtRecyclingConfig,
+            startMonthOffset = 0
         } = config;
         
         const {
@@ -129,14 +131,12 @@ export const calculateAmortization = (
             const startDate = new Date(change.startDate);
             const startMonth = Math.max(0, (startDate.getFullYear() - today.getFullYear()) * 12 + startDate.getMonth() - today.getMonth());
             const endMonth = change.isPermanent 
-                ? MAX_MONTHS 
+                ? MAX_MONTHS * 2
                 : (new Date(change.endDate).getFullYear() - today.getFullYear()) * 12 + new Date(change.endDate).getMonth() - today.getMonth();
             const monthlyChange = getMonthlyAmount(change.changeAmount, change.frequency) * (change.type === 'income' ? 1 : -1);
             
             futureChangeDeltas[startMonth] = (futureChangeDeltas[startMonth] || 0) + monthlyChange;
-            if (endMonth + 1 <= MAX_MONTHS) {
-                futureChangeDeltas[endMonth + 1] = (futureChangeDeltas[endMonth + 1] || 0) - monthlyChange;
-            }
+            futureChangeDeltas[endMonth + 1] = (futureChangeDeltas[endMonth + 1] || 0) - monthlyChange;
         });
 
         const lumpSumChangesByMonth: Record<number, number> = {};
@@ -152,9 +152,15 @@ export const calculateAmortization = (
         const MAX_SAFE_BALANCE = amount * 10; 
         let currentSurplusChange = 0;
 
+        for (let m = 0; m < startMonthOffset; m++) {
+            currentSurplusChange += (futureChangeDeltas[m] || 0);
+        }
+
         for (let month = 1; month <= MAX_MONTHS; month++) {
-            if (lumpSumChangesByMonth[month - 1]) {
-                const changeAmount = lumpSumChangesByMonth[month - 1];
+            const realMonthIndex = month - 1 + startMonthOffset;
+
+            if (lumpSumChangesByMonth[realMonthIndex]) {
+                const changeAmount = lumpSumChangesByMonth[realMonthIndex];
                 if (strategy === 'crown') {
                     balance -= changeAmount;
                 }
@@ -184,7 +190,7 @@ export const calculateAmortization = (
             const effectiveOffset = Math.min(balance, currentOffsetBalance);
             const interestPaid = (balance - effectiveOffset) * monthlyRate;
             
-            currentSurplusChange += (futureChangeDeltas[month - 1] || 0);
+            currentSurplusChange += (futureChangeDeltas[realMonthIndex] || 0);
             const surplusChangeForMonth = currentSurplusChange;
             let totalPayment = currentMonthlyRepayment;
 
@@ -409,7 +415,7 @@ export const useMortgageCalculations = (appState: AppState) => {
                         }
                         const primaryLoanRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
                         const snowballPayment = crownSurplus + primaryLoanRepayment + accumulatedFreedUpRepayments + crownMinRepayment;
-                        const payoffCalc = calculateAmortization({ amount: balanceAtStartOfSnowball, interestRate: crownRate, repayment: snowballPayment, frequency: 'monthly', offsetBalance: 0, loanType: 'P&I', loanTerm: 30, interestOnlyTerm: 0 }, { futureChanges: allFutureChanges, futureLumpSums, strategy: 'crown' });
+                        const payoffCalc = calculateAmortization({ amount: balanceAtStartOfSnowball, interestRate: crownRate, repayment: snowballPayment, frequency: 'monthly', offsetBalance: 0, loanType: 'P&I', loanTerm: 30, interestOnlyTerm: 0 }, { futureChanges: allFutureChanges, futureLumpSums, strategy: 'crown', startMonthOffset: cumulativeMonthsOffset });
                         
                         if (payoffCalc.termInYears !== Infinity) {
                             const waitSchedule = waitingCalc.amortizationSchedule.slice(0, cumulativeMonthsOffset).map(p => ({...p, principalPaid: 0, isWaitPhase: true}));

@@ -621,27 +621,27 @@ const Tab_InvestmentOODC: React.FC<Props> = ({ appState, setAppState, calculatio
 
         {/* Lifetime Summary */}
         <div className="pt-8 pb-12">
-            <Card className="bg-indigo-900 text-white border-none shadow-2xl relative overflow-hidden">
+            <div className="bg-indigo-900 text-white rounded-3xl p-8 md:p-12 shadow-2xl relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-8 opacity-10">
                     <SparklesIcon className="h-64 w-64 text-white" />
                 </div>
                 <div className="relative z-10 flex flex-col md:flex-row justify-between items-center gap-8">
                     <div className="space-y-2 text-center md:text-left">
                         <h3 className="text-3xl font-black uppercase tracking-tight">Crown Strategy Impact Summary</h3>
-                        <p className="text-indigo-200 font-medium">By shifting to the Crown Money sequential attack, you've optimized every dollar of your cashflow.</p>
+                        <p className="text-indigo-200 font-medium text-lg">By shifting to the Crown Money sequential attack, you've optimized every dollar of your cashflow.</p>
                     </div>
                     <div className="flex gap-4 sm:gap-12">
                         <div className="text-center">
-                            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-300">Total Interest Saved</p>
-                            <p className="text-4xl font-black">{formatCurrency(totalInterestSaved)}</p>
+                            <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-300">Total Interest Saved</p>
+                            <p className="text-4xl md:text-5xl font-black mt-2">{formatCurrency(totalInterestSaved)}</p>
                         </div>
                         <div className="text-center border-l border-white/20 pl-4 sm:pl-12">
-                            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-300">Net Portfolio Milestone</p>
-                            <p className="text-4xl font-black">{getExactDate(totalDebtFreeYears).toUpperCase()}</p>
+                            <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-300">Net Portfolio Milestone</p>
+                            <p className="text-4xl md:text-5xl font-black mt-2">{getExactDate(totalDebtFreeYears).toUpperCase()}</p>
                         </div>
                     </div>
                 </div>
-            </Card>
+            </div>
         </div>
     </div>
   );

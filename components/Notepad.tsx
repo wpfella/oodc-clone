@@ -3,11 +3,11 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 interface Props {
   isOpen: boolean;
   onClose: () => void;
+  noteKey?: string;
 }
 
 const DB_NAME = 'CrownMoneyNotepad';
 const STORE_NAME = 'notes';
-const NOTE_KEY = 'main_note';
 
 function openNotepadDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -23,21 +23,21 @@ function openNotepadDB(): Promise<IDBDatabase> {
   });
 }
 
-async function saveNote(html: string) {
+async function saveNote(html: string, noteKey: string) {
   const db = await openNotepadDB();
   return new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).put({ id: NOTE_KEY, html, updatedAt: new Date().toISOString() });
+    tx.objectStore(STORE_NAME).put({ id: noteKey, html, updatedAt: new Date().toISOString() });
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
 }
 
-async function loadNote(): Promise<string> {
+async function loadNote(noteKey: string): Promise<string> {
   const db = await openNotepadDB();
   return new Promise<string>((resolve) => {
     const tx = db.transaction(STORE_NAME, 'readonly');
-    const req = tx.objectStore(STORE_NAME).get(NOTE_KEY);
+    const req = tx.objectStore(STORE_NAME).get(noteKey);
     req.onsuccess = () => resolve(req.result?.html || '');
     req.onerror = () => resolve('');
   });
@@ -47,7 +47,7 @@ const FONTS = ['Default', 'Georgia', 'Times New Roman', 'Arial', 'Courier New', 
 const FONTSIZES = ['12', '14', '16', '18', '20', '24', '28', '32'];
 const COLORS = ['#250B40', '#5B21B6', '#ec4899', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#000000', '#6b7280', '#ffffff'];
 
-const Notepad: React.FC<Props> = ({ isOpen, onClose }) => {
+const Notepad: React.FC<Props> = ({ isOpen, onClose, noteKey = 'main_note' }) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
   const [wordCount, setWordCount] = useState(0);
@@ -56,14 +56,14 @@ const Notepad: React.FC<Props> = ({ isOpen, onClose }) => {
 
   useEffect(() => {
     if (isOpen && editorRef.current) {
-      loadNote().then(html => {
+      loadNote(noteKey).then(html => {
         if (editorRef.current) {
           editorRef.current.innerHTML = html || '<p><br></p>';
           updateWordCount();
         }
       });
     }
-  }, [isOpen]);
+  }, [isOpen, noteKey]);
 
   const updateWordCount = useCallback(() => {
     const text = editorRef.current?.innerText || '';
@@ -76,10 +76,10 @@ const Notepad: React.FC<Props> = ({ isOpen, onClose }) => {
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(async () => {
       setSaveStatus('saving');
-      await saveNote(editorRef.current?.innerHTML || '');
+      await saveNote(editorRef.current?.innerHTML || '', noteKey);
       setSaveStatus('saved');
     }, 800);
-  }, []);
+  }, [noteKey]);
 
   const handleInput = useCallback(() => {
     updateWordCount();
@@ -113,7 +113,7 @@ const Notepad: React.FC<Props> = ({ isOpen, onClose }) => {
       if (e.key === 'b') { e.preventDefault(); execCmd('bold'); }
       if (e.key === 'i') { e.preventDefault(); execCmd('italic'); }
       if (e.key === 'u') { e.preventDefault(); execCmd('underline'); }
-      if (e.key === 's') { e.preventDefault(); saveNote(editorRef.current?.innerHTML || '').then(() => setSaveStatus('saved')); }
+      if (e.key === 's') { e.preventDefault(); saveNote(editorRef.current?.innerHTML || '', noteKey).then(() => setSaveStatus('saved')); }
     }
   }, [execCmd]);
 
