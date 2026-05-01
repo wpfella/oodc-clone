@@ -699,7 +699,8 @@ const Tab3_IncomeExpenses: React.FC<Props> = ({ appState, setAppState, calculati
                         name,
                         amount,
                         category: targetCategory,
-                        frequency: frequency as any
+                        frequency: frequency as any,
+                        isImported: true
                     });
                 });
                 break;
@@ -720,7 +721,8 @@ const Tab3_IncomeExpenses: React.FC<Props> = ({ appState, setAppState, calculati
                 id: idCounter++,
                 name,
                 amount,
-                frequency: frequency as any
+                frequency: frequency as any,
+                isImported: true
             });
         });
     }
@@ -740,7 +742,8 @@ const Tab3_IncomeExpenses: React.FC<Props> = ({ appState, setAppState, calculati
                 mergedExpenses[existingIndex] = {
                     ...mergedExpenses[existingIndex],
                     amount: newExp.amount,
-                    frequency: newExp.frequency
+                    frequency: newExp.frequency,
+                    isImported: true
                 };
             } else {
                 mergedExpenses.push(newExp);
@@ -756,7 +759,8 @@ const Tab3_IncomeExpenses: React.FC<Props> = ({ appState, setAppState, calculati
                 mergedIncomes[existingIndex] = {
                     ...mergedIncomes[existingIndex],
                     amount: newInc.amount,
-                    frequency: newInc.frequency
+                    frequency: newInc.frequency,
+                    isImported: true
                 };
             } else {
                 mergedIncomes.push(newInc);
@@ -849,7 +853,7 @@ const Tab3_IncomeExpenses: React.FC<Props> = ({ appState, setAppState, calculati
 Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly, annually. Try to accurately map standard household expenses into either 'FFF', 'Hard Expenses', or 'Soft Expenses'.`;
 
         const result = await ai.models.generateContent({
-            model: 'gemini-2.5-pro',
+            model: 'gemini-2.5-flash',
             contents: `${systemMsg}\nText to parse:\n${copyExpensesText}`
         });
         
@@ -884,7 +888,8 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
     <>
       <style dangerouslySetInnerHTML={{ __html: customStyles }} />
       {(incomes || []).map((income, index) => (
-        <div key={income.id} className="items-center">
+        <div key={income.id} className="items-center relative mb-2">
+            {income.isImported && <div className="absolute -top-2.5 -left-2 bg-indigo-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded shadow-sm z-10 uppercase tracking-wider print:hidden">Imported</div>}
             <div className="grid grid-cols-12 gap-2 print:hidden">
               <input type="text" value={income.name} onChange={e => handleListChange(incomes, (l) => setAppState(s => ({...s, incomes: l})), index, 'name', e.target.value)} className={`col-span-4 ${inputClasses} ${income.amount === 0 ? 'highlight-fade-input' : ''}`} placeholder="Income Source"/>
               <input type="number" value={income.amount || ''} onChange={e => handleListChange(incomes, (l) => setAppState(s => ({...s, incomes: l})), index, 'amount', parseFloat(e.target.value) || 0)} className={`col-span-4 ${inputClasses} ${income.amount === 0 ? 'highlight-fade-input' : ''}`} placeholder="Amount"/>
@@ -912,7 +917,8 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
       {(expenses || []).filter(e => e.category === category).map((expense) => {
           const originalIndex = expenses.findIndex(e => e.id === expense.id);
           return (
-            <div key={expense.id} className="items-center">
+            <div key={expense.id} className="items-center relative mb-2">
+                {expense.isImported && <div className="absolute -top-2.5 -left-2 bg-indigo-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded shadow-sm z-10 uppercase tracking-wider print:hidden">Imported</div>}
                 <div className="grid grid-cols-12 gap-2 print:hidden">
                   <input type="text" value={expense.name} onChange={e => handleListChange(expenses, (l) => setAppState(s => ({...s, expenses: l})), originalIndex, 'name', e.target.value)} className={`col-span-4 ${inputClasses} ${expense.amount === 0 ? 'highlight-fade-input' : ''}`} placeholder="Expense Item"/>
                   <input type="number" value={expense.amount || ''} onChange={e => handleListChange(expenses, (l) => setAppState(s => ({...s, expenses: l})), originalIndex, 'amount', parseFloat(e.target.value) || 0)} className={`col-span-4 ${inputClasses} ${expense.amount === 0 ? 'highlight-fade-input' : ''}`} placeholder="Amount"/>

@@ -21,6 +21,7 @@ export interface ExpenseItem {
   amount: number;
   category: string;
   frequency: Frequency;
+  isImported?: boolean;
 }
 
 export interface CustomSection {
@@ -41,6 +42,7 @@ export interface IncomeItem {
   name: string;
   amount: number;
   frequency: Frequency;
+  isImported?: boolean;
 }
 
 export interface OtherDebt {

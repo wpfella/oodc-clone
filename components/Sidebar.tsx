@@ -105,9 +105,9 @@ const Sidebar: React.FC<SidebarProps> = ({ appState, setAppState, onLoadScenario
     setIsLoginLoading(true);
     try {
       await signInWithPopup(auth, googleProvider);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Login error:', error);
-      alert('Login failed. Please ensure you have configured Firebase correctly.');
+      alert(`Login failed: ${error.message || 'Unknown error'}`);
     } finally {
       setIsLoginLoading(false);
     }
