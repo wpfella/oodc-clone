@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
-import { GoogleGenAI } from '@google/genai';
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '../firebase';
 import Modal from './common/Modal';
 import { SparklesIcon, TrashIcon, SaveIcon, ArrowPathIcon } from './common/IconComponents';
 import { AppState, CustomSection } from '../types';
@@ -34,7 +35,6 @@ const AICommandCenter: React.FC<Props> = ({ appState, calculations, isOpen, onCl
         if (!prompt.trim()) return;
         setIsGenerating(true);
         try {
-            const ai = new GoogleGenAI({ apiKey: process.env.API_KEY as string });
             const promptContext = JSON.stringify({
                 appState,
                 bankInterest: calculations.bankLoanCalculation.totalInterest,
@@ -51,12 +51,13 @@ const AICommandCenter: React.FC<Props> = ({ appState, calculations, isOpen, onCl
             Target View: ${targetTab}
             `;
 
-            const result = await ai.models.generateContent({
+            const generateGeminiResponse = httpsCallable(functions, 'generateGeminiResponse');
+            const result = await generateGeminiResponse({ 
                 model: 'gemini-3-flash-preview',
-                contents: `${systemMsg}\nBuild this specific view for the sales team: ${prompt}`
-            });
+                prompt: `${systemMsg}\nBuild this specific view for the sales team: ${prompt}`
+            }) as any;
 
-            setGeneratedHtml(result.text);
+            setGeneratedHtml(result.data?.text);
         } catch (e) {
             console.error(e);
             setGeneratedHtml('<div class="text-red-500 p-4 font-bold">Sorry, I couldn\'t build that view right now. Please check the inputs and try again.</div>');

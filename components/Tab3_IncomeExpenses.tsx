@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { GoogleGenAI } from '@google/genai';
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '../firebase';
 import Modal from './common/Modal';
 import { AppState, IncomeItem, ExpenseItem, FutureChange, FutureLumpSum, LoanDetails, LoanSummary } from '../types';
 import Card from './common/Card';
@@ -833,9 +834,6 @@ const Tab3_IncomeExpenses: React.FC<Props> = ({ appState, setAppState, calculati
         }
 
         // if it's not valid json, use AI to extract
-        // we use any here to prevent TS errors on env variables that may or may not exist depending on the runtime
-        const apiKey = (import.meta as any).env?.VITE_GEMINI_API_KEY || (process as any).env?.API_KEY;
-        const ai = new GoogleGenAI({ apiKey });
         const systemMsg = `You are a financial data extraction tool. Extract all incomes, living expenses, and personal details from the provided text into the EXACT JSON format below. Do not output anything other than pure JSON without markdown or backticks formatting.
 
 {
@@ -852,12 +850,13 @@ const Tab3_IncomeExpenses: React.FC<Props> = ({ appState, setAppState, calculati
 
 Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly, annually. Try to accurately map standard household expenses into either 'FFF', 'Hard Expenses', or 'Soft Expenses'.`;
 
-        const result = await ai.models.generateContent({
+        const generateGeminiResponse = httpsCallable(functions, 'generateGeminiResponse');
+        const result = await generateGeminiResponse({ 
             model: 'gemini-2.5-flash',
-            contents: `${systemMsg}\nText to parse:\n${copyExpensesText}`
-        });
+            prompt: `${systemMsg}\nText to parse:\n${copyExpensesText}`
+        }) as any;
         
-        let resultText = (result.text || "").trim();
+        let resultText = (result.data?.text || "").trim();
         if (resultText.startsWith("\`\`\`json")) {
             resultText = resultText.replace(/^\`\`\`json/i, '').replace(/\`\`\`$/i, '').trim();
         } else if (resultText.startsWith("\`\`\`")) {

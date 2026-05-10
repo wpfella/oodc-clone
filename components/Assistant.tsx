@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { GoogleGenAI } from '@google/genai';
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '../firebase';
 import { AppState, AmortizationDataPoint } from '../types';
 import { SparklesIcon, PaperAirplaneIcon, XMarkIcon } from './common/IconComponents';
 
@@ -106,7 +107,6 @@ const Assistant: React.FC<AssistantProps> = ({ appState, calculations, activeTab
         setIsLoading(true);
 
         try {
-            const ai = new GoogleGenAI({ apiKey: process.env.API_KEY as string });
             const context = generateAssistantContext(appState, calculations, activeTab);
 
             const prompt = `
@@ -125,12 +125,13 @@ ${context}
 User Question: "${userInput}"
 `;
             
-            const response = await ai.models.generateContent({
+            const generateGeminiResponse = httpsCallable(functions, 'generateGeminiResponse');
+            const result = await generateGeminiResponse({ 
                 model: 'gemini-3-flash-preview',
-                contents: prompt,
-            });
+                prompt: prompt,
+            }) as any;
 
-            setMessages([...newMessages, { sender: 'ai', text: response.text || '<p>I couldn\'t generate a response.</p>' }]);
+            setMessages([...newMessages, { sender: 'ai', text: result.data?.text || '<p>I couldn\'t generate a response.</p>' }]);
 
         } catch (error) {
             console.error(error);
