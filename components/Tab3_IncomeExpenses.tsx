@@ -935,12 +935,6 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
                     <span className="col-span-3 text-left">{formatCurrency(expense.amount)}</span>
                     <span className="col-span-3 text-left capitalize">{expense.frequency}</span>
                 </div>
-                {expense.name.toLowerCase().includes('food') && (
-                    <div className="text-xs text-[var(--text-color-muted)] mt-1 ml-1 print:hidden">Minimum $100 for food</div>
-                )}
-                {expense.name.toLowerCase().includes('holidays') && (
-                    <div className="text-xs text-[var(--text-color-muted)] mt-1 ml-1 print:hidden">Minimum $500 for holidays</div>
-                )}
             </div>
           );
       })}
@@ -1031,7 +1025,8 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
             </div>
         }>
             <h4 className="text-md font-semibold text-[var(--text-color-muted)] mt-4 mb-2 print:text-black">FFF (Food, Fun, Fuel)</h4>
-            <div className="text-xs text-[var(--text-color-muted)] mb-2">e.g. Food expenses, dining out, vehicle fuel, entertainment</div>
+            <div className="text-xs text-[var(--text-color-muted)] mb-1">e.g. Food expenses, dining out, vehicle fuel, entertainment</div>
+            <div className="text-xs text-[var(--text-color-muted)] mb-2 font-medium">Minimum $100 for food</div>
             <div className="space-y-2">{renderExpenseRows('FFF')}</div>
             <button onClick={() => addListItem(expenses, (l) => setAppState(s => ({...s, expenses: l})), {name: '', amount: 0, category: 'FFF', frequency: 'weekly'})} className="mt-2 text-sm text-[var(--title-color)] hover:opacity-80 transition-opacity font-semibold print:hidden">+ Add FFF</button>
             
@@ -1041,7 +1036,8 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
             <button onClick={() => addListItem(expenses, (l) => setAppState(s => ({...s, expenses: l})), {name: '', amount: 0, category: 'Hard Expenses', frequency: 'monthly'})} className="mt-2 text-sm text-[var(--title-color)] hover:opacity-80 transition-opacity font-semibold print:hidden">+ Add Hard Expense</button>
 
             <h4 className="text-md font-semibold text-[var(--text-color-muted)] mt-4 mb-2 print:text-black">Soft Expenses</h4>
-            <div className="text-xs text-[var(--text-color-muted)] mb-2">e.g. Holidays, clothing, gifts, medical, education</div>
+            <div className="text-xs text-[var(--text-color-muted)] mb-1">e.g. Holidays, clothing, gifts, medical, education</div>
+            <div className="text-xs text-[var(--text-color-muted)] mb-2 font-medium">Minimum $500 for holidays</div>
             <div className="space-y-2">{renderExpenseRows('Soft Expenses')}</div>
             <button onClick={() => addListItem(expenses, (l) => setAppState(s => ({...s, expenses: l})), {name: '', amount: 0, category: 'Soft Expenses', frequency: 'monthly'})} className="mt-2 text-sm text-[var(--title-color)] hover:opacity-80 transition-opacity font-semibold print:hidden">+ Add Soft Expense</button>
             
