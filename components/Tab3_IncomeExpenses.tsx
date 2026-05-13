@@ -935,6 +935,12 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
                     <span className="col-span-3 text-left">{formatCurrency(expense.amount)}</span>
                     <span className="col-span-3 text-left capitalize">{expense.frequency}</span>
                 </div>
+                {expense.name.toLowerCase().includes('food') && (
+                    <div className="text-xs text-[var(--text-color-muted)] mt-1 ml-1 print:hidden">Minimum $100 for food</div>
+                )}
+                {expense.name.toLowerCase().includes('holidays') && (
+                    <div className="text-xs text-[var(--text-color-muted)] mt-1 ml-1 print:hidden">Minimum $500 for holidays</div>
+                )}
             </div>
           );
       })}
