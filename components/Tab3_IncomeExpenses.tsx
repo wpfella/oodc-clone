@@ -1025,18 +1025,22 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
             </div>
         }>
             <h4 className="text-md font-semibold text-[var(--text-color-muted)] mt-4 mb-2 print:text-black">FFF (Food, Fun, Fuel)</h4>
+            <div className="text-xs text-[var(--text-color-muted)] mb-2">e.g. Food expenses, dining out, vehicle fuel, entertainment</div>
             <div className="space-y-2">{renderExpenseRows('FFF')}</div>
             <button onClick={() => addListItem(expenses, (l) => setAppState(s => ({...s, expenses: l})), {name: '', amount: 0, category: 'FFF', frequency: 'weekly'})} className="mt-2 text-sm text-[var(--title-color)] hover:opacity-80 transition-opacity font-semibold print:hidden">+ Add FFF</button>
             
             <h4 className="text-md font-semibold text-[var(--text-color-muted)] mt-4 mb-2 print:text-black">Hard Expenses</h4>
+            <div className="text-xs text-[var(--text-color-muted)] mb-2">e.g. Utilities, insurances, council rates, body corporate</div>
             <div className="space-y-2">{renderExpenseRows('Hard Expenses')}</div>
             <button onClick={() => addListItem(expenses, (l) => setAppState(s => ({...s, expenses: l})), {name: '', amount: 0, category: 'Hard Expenses', frequency: 'monthly'})} className="mt-2 text-sm text-[var(--title-color)] hover:opacity-80 transition-opacity font-semibold print:hidden">+ Add Hard Expense</button>
 
             <h4 className="text-md font-semibold text-[var(--text-color-muted)] mt-4 mb-2 print:text-black">Soft Expenses</h4>
+            <div className="text-xs text-[var(--text-color-muted)] mb-2">e.g. Holidays, clothing, gifts, medical, education</div>
             <div className="space-y-2">{renderExpenseRows('Soft Expenses')}</div>
             <button onClick={() => addListItem(expenses, (l) => setAppState(s => ({...s, expenses: l})), {name: '', amount: 0, category: 'Soft Expenses', frequency: 'monthly'})} className="mt-2 text-sm text-[var(--title-color)] hover:opacity-80 transition-opacity font-semibold print:hidden">+ Add Soft Expense</button>
             
             <h4 className="text-md font-semibold text-[var(--text-color-muted)] mt-4 mb-2 print:text-black">Other</h4>
+            <div className="text-xs text-[var(--text-color-muted)] mb-2">e.g. Any other recurring expenses not covered above</div>
             <div className="space-y-2">{renderExpenseRows('Other')}</div>
             <button onClick={() => addListItem(expenses, (l) => setAppState(s => ({...s, expenses: l})), {name: '', amount: 0, category: 'Other', frequency: 'monthly'})} className="mt-2 text-sm text-[var(--title-color)] hover:opacity-80 transition-opacity font-semibold print:hidden">+ Add Other</button>
         </Card>
