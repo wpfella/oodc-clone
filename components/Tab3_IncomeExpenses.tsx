@@ -915,6 +915,9 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
     <>
       {(expenses || []).filter(e => e.category === category).map((expense) => {
           const originalIndex = expenses.findIndex(e => e.id === expense.id);
+          const expenseNameLower = (expense.name || '').toLowerCase();
+          const isFood = expenseNameLower.includes('food') || expenseNameLower.includes('groceries');
+          const isHoliday = expenseNameLower.includes('holiday') || expenseNameLower.includes('vacation');
           return (
             <div key={expense.id} className="items-center relative mb-2">
                 {expense.isImported && <div className="absolute -top-2.5 -left-2 bg-indigo-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded shadow-sm z-10 uppercase tracking-wider print:hidden">Imported</div>}
@@ -930,6 +933,16 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
                   </select>
                   <button onClick={() => removeListItem(expenses, (l) => setAppState(s => ({...s, expenses: l})), expense.id)} className="col-span-1 text-red-400 hover:text-red-600 self-center justify-self-center text-2xl font-bold">×</button>
                 </div>
+                {isFood && (
+                    <div className="text-[10px] text-[var(--text-color-muted)] mt-1 ml-1 font-medium print:hidden">
+                        Hint: Minimum $100 for food
+                    </div>
+                )}
+                {isHoliday && (
+                    <div className="text-[10px] text-[var(--text-color-muted)] mt-1 ml-1 font-medium print:hidden">
+                        Hint: Minimum $500 for holidays
+                    </div>
+                )}
                 <div className="hidden print:grid print:grid-cols-12 col-span-12 text-black py-1 border-b border-gray-200">
                     <span className="col-span-6">{expense.name}</span>
                     <span className="col-span-3 text-left">{formatCurrency(expense.amount)}</span>
@@ -1026,7 +1039,6 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
         }>
             <h4 className="text-md font-semibold text-[var(--text-color-muted)] mt-4 mb-2 print:text-black">FFF (Food, Fun, Fuel)</h4>
             <div className="text-xs text-[var(--text-color-muted)] mb-1">e.g. Food expenses, dining out, vehicle fuel, entertainment</div>
-            <div className="text-xs text-[var(--text-color-muted)] mb-2 font-medium">Minimum $100 for food</div>
             <div className="space-y-2">{renderExpenseRows('FFF')}</div>
             <button onClick={() => addListItem(expenses, (l) => setAppState(s => ({...s, expenses: l})), {name: '', amount: 0, category: 'FFF', frequency: 'weekly'})} className="mt-2 text-sm text-[var(--title-color)] hover:opacity-80 transition-opacity font-semibold print:hidden">+ Add FFF</button>
             
@@ -1037,7 +1049,6 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
 
             <h4 className="text-md font-semibold text-[var(--text-color-muted)] mt-4 mb-2 print:text-black">Soft Expenses</h4>
             <div className="text-xs text-[var(--text-color-muted)] mb-1">e.g. Holidays, clothing, gifts, medical, education</div>
-            <div className="text-xs text-[var(--text-color-muted)] mb-2 font-medium">Minimum $500 for holidays</div>
             <div className="space-y-2">{renderExpenseRows('Soft Expenses')}</div>
             <button onClick={() => addListItem(expenses, (l) => setAppState(s => ({...s, expenses: l})), {name: '', amount: 0, category: 'Soft Expenses', frequency: 'monthly'})} className="mt-2 text-sm text-[var(--title-color)] hover:opacity-80 transition-opacity font-semibold print:hidden">+ Add Soft Expense</button>
             

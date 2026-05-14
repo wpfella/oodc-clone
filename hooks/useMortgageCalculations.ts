@@ -411,6 +411,19 @@ export const useMortgageCalculations = (appState: AppState) => {
                         if (balanceAtStartOfSnowball <= 0) {
                             cumulativeMonthsOffset += 0;
                             accumulatedFreedUpRepayments += crownMinRepayment;
+                            const scheduleItem = investmentPayoffSchedule.find(p => p.propertyId === prop.id);
+                            if (scheduleItem) {
+                                scheduleItem.crown = {
+                                    termInYears: cumulativeMonthsOffset / 12,
+                                    totalInterest: 0,
+                                    amortizationSchedule: [],
+                                    startYear: cumulativeMonthsOffset / 12,
+                                    durationYears: 0,
+                                    standaloneCalc: { termInYears: 0, totalInterest: 0, totalPaid: 0, amortizationSchedule: [] },
+                                    loanAmountAtStart: 0
+                                };
+                            }
+                            payoffBreakpoints.push({ year: cumulativeMonthsOffset / 12, age: youngestPersonAge + (cumulativeMonthsOffset / 12), label: `${prop.address} Paid Off` });
                             continue;
                         }
                         const primaryLoanRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
