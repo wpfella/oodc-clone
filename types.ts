@@ -170,6 +170,7 @@ export interface AppState {
   clientPhone: string;
   investmentAmountPercentage: number;
   investmentGrowthRate: number;
+  investmentRate: number;
   idealRetirementAge: number;
   propertyGrowthRate: number;
   payoffStrategy: string;
@@ -184,5 +185,6 @@ export interface AppState {
   notepadContent: string;
   investmentCashflowScenario: 'bank' | 'crown' | string;
   customSections: CustomSection[];
+  investmentPropertyTaxRate: number;
 }
 

@@ -33,7 +33,8 @@ const InvestmentPropertyCard: React.FC<{
     onRemove: (id: number) => void;
     setWarningToast: (message: string) => void;
     displayScenario: string;
-}> = React.memo(({ property, onUpdate, onRemove, setWarningToast, displayScenario }) => {
+    taxRate: number;
+}> = React.memo(({ property, onUpdate, onRemove, setWarningToast, displayScenario, taxRate }) => {
     const [isStartDateFocused, setIsStartDateFocused] = React.useState(false);
     const [isPurchaseDateFocused, setIsPurchaseDateFocused] = React.useState(false);
     const [repaymentInput, setRepaymentInput] = useState(String(property.repayment));
@@ -180,7 +181,9 @@ const InvestmentPropertyCard: React.FC<{
     }
 
     const monthlyExpenses = (property.expenses || []).reduce((sum, exp) => sum + getMonthlyFromAnyFrequency(exp.amount, exp.frequency), 0);
-    const netCashflow = monthlyRental - monthlyRepayment - monthlyExpenses;
+    const netCashflowBeforeTax = monthlyRental - monthlyRepayment - monthlyExpenses;
+    const taxToPay = (netCashflowBeforeTax > 0 && taxRate > 0) ? netCashflowBeforeTax * (taxRate / 100) : 0;
+    const netCashflow = netCashflowBeforeTax - taxToPay;
 
     const formatCurrency = (value: number) => new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(value);
 
@@ -593,6 +596,12 @@ const InvestmentPropertyCard: React.FC<{
                             <span>Total Expenses (Monthly):</span>
                             <span className="text-[var(--color-negative-text)] font-medium">-{formatCurrency(monthlyExpenses)}</span>
                         </div>
+                        {taxToPay > 0 && (
+                            <div className="flex justify-between items-center text-[var(--text-color-muted)]">
+                                <span>Tax on Surplus ({taxRate}%):</span>
+                                <span className="text-[var(--color-negative-text)] font-medium">-{formatCurrency(taxToPay)}</span>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -695,6 +704,42 @@ const Tab_InvestmentProperties: React.FC<Props> = ({ appState, setAppState, calc
                 </div>
             </div>
 
+            <Card className="mb-4">
+                <div className="flex items-center gap-4">
+                    <div className="flex-grow">
+                        <label className="flex items-center gap-2 text-sm font-bold text-[var(--title-color)]">
+                            Investment Property Tax Rate
+                            <Tooltip text="When there is a surplus with investment property, this tax rate will be applied to the surplus.">
+                                <InfoIcon className="h-4 w-4 text-[var(--text-color-muted)]"/>
+                            </Tooltip>
+                        </label>
+                    </div>
+                    <div className="flex items-center gap-2 w-48">
+                        <input
+                            type="range"
+                            min="0"
+                            max="50"
+                            step="1"
+                            value={appState.investmentPropertyTaxRate ?? 35}
+                            onChange={(e) => setAppState(prev => ({ ...prev, investmentPropertyTaxRate: parseFloat(e.target.value) }))}
+                            className="w-full h-2 bg-[var(--slider-track-color)] rounded-lg appearance-none cursor-pointer"
+                            style={{ accentColor: 'var(--title-color)' }}
+                        />
+                        <div className="w-20 relative flex-shrink-0">
+                            <input
+                                type="number"
+                                min="0"
+                                max="100"
+                                value={appState.investmentPropertyTaxRate ?? 35}
+                                onChange={(e) => setAppState(prev => ({ ...prev, investmentPropertyTaxRate: parseFloat(e.target.value) || 0 }))}
+                                className="w-full bg-[var(--input-bg-color)] p-2 rounded-md border border-[var(--input-border-color)] focus:outline-none focus:ring-2 focus:ring-[var(--input-border-focus-color)] text-right pr-6"
+                            />
+                            <span className="absolute inset-y-0 right-2 flex items-center text-[var(--text-color-muted)] pointer-events-none">%</span>
+                        </div>
+                    </div>
+                </div>
+            </Card>
+
             {(appState.investmentProperties || []).map(prop => (
                 <InvestmentPropertyCard
                     key={prop.id}
@@ -703,6 +748,7 @@ const Tab_InvestmentProperties: React.FC<Props> = ({ appState, setAppState, calc
                     onRemove={handleRemoveProperty}
                     setWarningToast={setWarningToast}
                     displayScenario={investmentCashflowScenario}
+                    taxRate={appState.investmentPropertyTaxRate ?? 35}
                 />
             ))}
 

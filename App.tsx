@@ -141,6 +141,7 @@ export const initialAppState: AppState = {
   clientPhone: '',
   investmentAmountPercentage: 100,
   investmentGrowthRate: 7,
+  investmentRate: 5,
   idealRetirementAge: 65,
   propertyGrowthRate: 3,
   payoffStrategy: 'snowball',
@@ -155,6 +156,7 @@ export const initialAppState: AppState = {
   notepadContent: '',
   investmentCashflowScenario: 'crown',
   customSections: [],
+  investmentPropertyTaxRate: 35,
 };
 
 export const emptyAppState: AppState = {
@@ -181,6 +183,7 @@ export const emptyAppState: AppState = {
   clientPhone: '',
   investmentAmountPercentage: 100,
   investmentGrowthRate: 7,
+  investmentRate: 5,
   idealRetirementAge: 65,
   propertyGrowthRate: 3,
   payoffStrategy: 'snowball',
@@ -195,6 +198,7 @@ export const emptyAppState: AppState = {
   notepadContent: '',
   investmentCashflowScenario: 'crown',
   customSections: [],
+  investmentPropertyTaxRate: 35,
 };
 
 const zapierMessages = {
@@ -299,6 +303,7 @@ const sanitizeAppState = (state: AppState): AppState => {
     safeState.crownMoneyInterestRate = ensureFinite(safeState.crownMoneyInterestRate, 6.5);
     safeState.investmentAmountPercentage = ensureFinite(safeState.investmentAmountPercentage, 100);
     safeState.investmentGrowthRate = ensureFinite(safeState.investmentGrowthRate, 7);
+    safeState.investmentRate = ensureFinite(safeState.investmentRate, 5);
     safeState.idealRetirementAge = ensureFinite(safeState.idealRetirementAge, 65);
     safeState.propertyGrowthRate = ensureFinite(safeState.propertyGrowthRate, 3);
     safeState.numberOfKids = ensureFinite(safeState.numberOfKids, 0);
@@ -306,6 +311,7 @@ const sanitizeAppState = (state: AppState): AppState => {
     safeState.debtRecyclingLoanInterestRate = ensureFinite(safeState.debtRecyclingLoanInterestRate, 6.5);
     safeState.marginalTaxRate = ensureFinite(safeState.marginalTaxRate, 32.5);
     safeState.debtRecyclingPercentage = ensureFinite(safeState.debtRecyclingPercentage, 100);
+    safeState.investmentPropertyTaxRate = ensureFinite(safeState.investmentPropertyTaxRate, 35);
 
     if (!safeState.investmentCashflowScenario) {
         safeState.investmentCashflowScenario = 'crown';

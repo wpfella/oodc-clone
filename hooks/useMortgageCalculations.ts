@@ -250,7 +250,7 @@ export const calculateAmortization = (
 };
 
 export const useMortgageCalculations = (appState: AppState) => {
-    const { loan, incomes, expenses, otherDebts, investmentProperties, futureChanges, futureLumpSums, investmentAmountPercentage, investmentGrowthRate, idealRetirementAge, propertyGrowthRate, crownMoneyInterestRate, payoffStrategy, people } = appState;
+    const { loan, incomes, expenses, otherDebts, investmentProperties, futureChanges, futureLumpSums, investmentAmountPercentage, investmentGrowthRate, idealRetirementAge, propertyGrowthRate, crownMoneyInterestRate, payoffStrategy, people, investmentPropertyTaxRate } = appState;
     const youngestPersonAge = useMemo(() => {
         const ages = (people || []).map(p => p?.age ?? 30);
         return ages.length > 0 ? Math.min(...ages) : 30;
@@ -285,15 +285,33 @@ export const useMortgageCalculations = (appState: AppState) => {
                 if (prop.isFuture) return total;
                 const monthlyIncome = getMonthlyAmount(prop.rentalIncome, prop.rentalIncomeFrequency);
                 const monthlyExpenses = (prop.expenses || []).reduce((sum, exp) => sum + getMonthlyAmount(exp.amount, exp.frequency), 0);
+                
                 let repayment = 0;
+                let interestPaid = 0;
+                
                 if (scenario === 'crown') {
                      const crownRate = prop.crownSettings?.interestRate ?? prop.interestRate;
                      const netLoan = Math.max(0, prop.loanAmount - (prop.offsetBalance || 0));
                      repayment = calculateIOPayment(netLoan, crownRate, 'monthly');
+                     interestPaid = repayment;
                 } else {
                      repayment = getMonthlyAmount(prop.repayment, prop.repaymentFrequency);
+                     const netLoan = Math.max(0, prop.loanAmount - (prop.offsetBalance || 0));
+                     if (prop.loanType === 'IO') {
+                         interestPaid = repayment;
+                     } else {
+                         interestPaid = netLoan * (prop.interestRate / 100) / 12;
+                     }
                 }
-                return total + (monthlyIncome - repayment - monthlyExpenses);
+                
+                const netCashflowBeforeTax = monthlyIncome - repayment - monthlyExpenses;
+                
+                let taxToPay = 0;
+                if (netCashflowBeforeTax > 0 && investmentPropertyTaxRate > 0) {
+                    taxToPay = netCashflowBeforeTax * (investmentPropertyTaxRate / 100);
+                }
+                
+                return total + netCashflowBeforeTax - taxToPay;
             }, 0);
         };
         const bankInvestmentNetCashflow = calculateNetCashflow(investmentProperties, 'bank');
@@ -308,7 +326,7 @@ export const useMortgageCalculations = (appState: AppState) => {
         const crownTotalMonthlyExpenses = baseLivingExpenses + Math.abs(Math.min(0, crownInvestmentNetCashflow)) + primaryLoanRepayment;
         const crownSurplus = crownTotalMonthlyIncome - crownTotalMonthlyExpenses;
         return { investmentPropertiesNetCashflow: bankInvestmentNetCashflow, bankInvestmentNetCashflow, crownInvestmentNetCashflow, totalMonthlyIncome: bankTotalMonthlyIncome, totalMonthlyExpenses: bankTotalMonthlyExpenses, totalMonthlyLivingExpenses: baseLivingExpenses, surplus: bankSurplus, bankSurplus, crownSurplus };
-    }, [incomes, expenses, investmentProperties, otherDebts, loan.repayment, loan.frequency]);
+    }, [incomes, expenses, investmentProperties, otherDebts, loan.repayment, loan.frequency, investmentPropertyTaxRate]);
 
     // NEW: Calculate the status quo interest cost for other debts
     const otherDebtsBreakdown = useMemo(() => {
