@@ -529,6 +529,33 @@ const Tab4_OODC: React.FC<Props> = ({ appState, setAppState, calculations }) => 
                         </Tooltip>
                     </p>
                     <p className="text-6xl font-black my-4 animate-pulse" style={{color: 'var(--chart-color-wealth)'}}>{formatCurrency(totalInterestSaved)}</p>
+
+                    <div className="max-w-md mx-auto mt-4 mb-6 p-5 bg-[var(--color-surplus-bg)] rounded-[2rem] border border-[var(--color-surplus-text)]/20 shadow-sm text-center">
+                        <h4 className="text-xs font-black uppercase tracking-wider text-[var(--color-surplus-text)] mb-3 flex items-center justify-center gap-1.5">
+                            Average Interest Saved
+                            <Tooltip text="The average amount of interest saved under the Crown Money strategy compared to the Bank, calculated over the Crown Money payoff term.">
+                                <InfoIcon className="h-3.5 w-3.5 text-[var(--color-surplus-text)]/70 hover:text-[var(--color-surplus-text)]" />
+                            </Tooltip>
+                        </h4>
+                        <div className="grid grid-cols-2 gap-3 text-left">
+                            <div className="p-3 bg-white/60 dark:bg-black/20 rounded-xl border border-[var(--color-surplus-text)]/10">
+                                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-tight">Per Week</p>
+                                <p className="text-lg font-extrabold text-[var(--color-surplus-text)] mt-0.5">{formatCurrency(crownMoneyLoanCalculation.termInYears > 0 ? totalInterestSaved / (crownMoneyLoanCalculation.termInYears * 52) : 0, 2)}</p>
+                            </div>
+                            <div className="p-3 bg-white/60 dark:bg-black/20 rounded-xl border border-[var(--color-surplus-text)]/10">
+                                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-tight">Per Month</p>
+                                <p className="text-lg font-extrabold text-[var(--color-surplus-text)] mt-0.5">{formatCurrency(crownMoneyLoanCalculation.termInYears > 0 ? totalInterestSaved / (crownMoneyLoanCalculation.termInYears * 12) : 0, 2)}</p>
+                            </div>
+                            <div className="p-3 bg-white/60 dark:bg-black/20 rounded-xl border border-[var(--color-surplus-text)]/10">
+                                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-tight">Per Quarter</p>
+                                <p className="text-lg font-extrabold text-[var(--color-surplus-text)] mt-0.5">{formatCurrency(crownMoneyLoanCalculation.termInYears > 0 ? totalInterestSaved / (crownMoneyLoanCalculation.termInYears * 4) : 0, 2)}</p>
+                            </div>
+                            <div className="p-3 bg-white/60 dark:bg-black/20 rounded-xl border border-[var(--color-surplus-text)]/10">
+                                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-tight">Per Year</p>
+                                <p className="text-lg font-extrabold text-[var(--color-surplus-text)] mt-0.5">{formatCurrency(crownMoneyLoanCalculation.termInYears > 0 ? totalInterestSaved / crownMoneyLoanCalculation.termInYears : 0, 0)}</p>
+                            </div>
+                        </div>
+                    </div>
                     
                     {otherDebtsStatusQuoInterest > 0 && (
                         <div className="max-w-md mx-auto p-4 bg-emerald-50 dark:bg-emerald-900/10 rounded-2xl border border-emerald-100 dark:border-emerald-900/30 mb-6">

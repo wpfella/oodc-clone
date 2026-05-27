@@ -425,14 +425,44 @@ const Tab_InvestmentOODC: React.FC<Props> = ({ appState, setAppState, calculatio
   return (
     <div className="animate-fade-in space-y-12">
         {/* Milestone Header */}
-        <div className="pt-6">
-            <div className="flex flex-col items-center gap-2 mb-8 bg-green-50 p-8 rounded-[2.5rem] border-2 border-green-500/20 shadow-xl max-w-4xl mx-auto text-center">
-                <p className="text-sm font-black text-green-700 uppercase tracking-[0.4em] mb-2">Entire Portfolio Debt-Free By:</p>
-                <div className="flex items-center gap-5">
-                    <div className="p-4 bg-green-600 rounded-2xl shadow-lg shadow-green-600/30">
-                        <CalendarIcon className="h-10 w-10 text-white" />
+        <div className="pt-6 max-w-4xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                {/* Payoff Date */}
+                <div className="flex flex-col items-center justify-center bg-green-50/70 p-6 rounded-[2rem] border-2 border-green-500/20 shadow-lg text-center">
+                    <p className="text-xs font-black text-green-700 uppercase tracking-[0.3em] mb-3">Entire Portfolio Debt-Free By:</p>
+                    <div className="flex items-center gap-4">
+                        <div className="p-3 bg-green-600 rounded-xl shadow-lg shadow-green-600/30">
+                            <CalendarIcon className="h-8 w-8 text-white" />
+                        </div>
+                        <p className="text-4xl sm:text-5xl font-black text-green-800 tracking-tighter">{getExactDate(totalDebtFreeYears)}</p>
                     </div>
-                    <p className="text-6xl sm:text-8xl font-black text-green-800 tracking-tighter">{getExactDate(totalDebtFreeYears)}</p>
+                </div>
+                {/* Interest Savings */}
+                <div className="bg-emerald-50/70 p-6 rounded-[2rem] border-2 border-emerald-500/20 shadow-lg text-center flex flex-col justify-center">
+                    <p className="text-xs font-black text-emerald-700 uppercase tracking-[0.3em] mb-3 flex items-center justify-center gap-1">
+                        Average Interest Saved
+                        <Tooltip text="The average amount of interest saved across your entire property portfolio, calculated over the portfolio payoff term.">
+                            <InfoIcon className="h-3.5 w-3.5 text-emerald-700/70 hover:text-emerald-700 cursor-help" />
+                        </Tooltip>
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 text-left">
+                        <div className="p-2.5 bg-white/60 dark:bg-black/20 rounded-xl border border-emerald-100/50">
+                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tight block">Weekly</span>
+                            <span className="text-base font-extrabold text-emerald-700">{formatCurrency(totalDebtFreeYears > 0 ? totalInterestSaved / (totalDebtFreeYears * 52) : 0)}</span>
+                        </div>
+                        <div className="p-2.5 bg-white/60 dark:bg-black/20 rounded-xl border border-emerald-100/50">
+                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tight block">Monthly</span>
+                            <span className="text-base font-extrabold text-emerald-700">{formatCurrency(totalDebtFreeYears > 0 ? totalInterestSaved / (totalDebtFreeYears * 12) : 0)}</span>
+                        </div>
+                        <div className="p-2.5 bg-white/60 dark:bg-black/20 rounded-xl border border-emerald-100/50">
+                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tight block">Quarterly</span>
+                            <span className="text-base font-extrabold text-emerald-700">{formatCurrency(totalDebtFreeYears > 0 ? totalInterestSaved / (totalDebtFreeYears * 4) : 0)}</span>
+                        </div>
+                        <div className="p-2.5 bg-white/60 dark:bg-black/20 rounded-xl border border-emerald-100/50">
+                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tight block">Yearly</span>
+                            <span className="text-base font-extrabold text-emerald-700">{formatCurrency(totalDebtFreeYears > 0 ? totalInterestSaved / totalDebtFreeYears : 0)}</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
