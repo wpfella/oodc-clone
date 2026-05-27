@@ -751,7 +751,10 @@ const Tab3_IncomeExpenses: React.FC<Props> = ({ appState, setAppState, calculati
             }
         });
 
-        const mergedIncomes = [...(prev.incomes || [])];
+        const isDefaultIncomes = prev.incomes.length === 2 && 
+            prev.incomes.some(inc => inc.name === 'Person 1 Income') && 
+            prev.incomes.some(inc => inc.name === 'Person 2 Income');
+        const mergedIncomes = isDefaultIncomes ? [] : [...(prev.incomes || [])];
         newIncomes.forEach(newInc => {
             const existingIndex = mergedIncomes.findIndex(inc => 
                 inc.name.toLowerCase() === newInc.name.toLowerCase()
@@ -816,6 +819,95 @@ const Tab3_IncomeExpenses: React.FC<Props> = ({ appState, setAppState, calculati
     reader.readAsText(file);
   };
 
+  const parseStructuredText = (text: string) => {
+    const lines = text.split('\n');
+    const details: any = {
+        "Incomes": {},
+        "FFF": {},
+        "Hard Expenses": {},
+        "Soft Expenses": {},
+        "Person 1": "",
+        "Person 2": ""
+    };
+    
+    let currentSection = ""; // "income" or "expense"
+    let currentCategory = ""; // "FFF", "Hard Expenses", "Soft Expenses", "Other"
+    let currentPerson = ""; // e.g. "Lisa Blumears"
+    
+    for (let line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        
+        // Section headers
+        if (trimmed.includes("=== INCOME ===")) {
+            currentSection = "income";
+            continue;
+        }
+        if (trimmed.includes("=== EXPENSES ===")) {
+            currentSection = "expense";
+            continue;
+        }
+        
+        if (currentSection === "income") {
+            // Check for Person header: e.g., "Person 1 (Lisa Blumears):"
+            const personMatch = trimmed.match(/^Person\s+(\d+)(?:\s*\(([^)]+)\))?\s*:/i);
+            if (personMatch) {
+                const personNum = personMatch[1];
+                const personName = personMatch[2] ? personMatch[2].trim() : `Person ${personNum}`;
+                details[`Person ${personNum}`] = personName;
+                currentPerson = personName;
+                continue;
+            }
+            
+            // Check for income line: "• Net Income (After Tax): $1,092 (Weekly)"
+            // or "• Other Net Income / Bonus: $0 (Monthly)"
+            const incomeMatch = trimmed.match(/^[•\-*\s]*([^:]+?)\s*:\s*\$?([0-9,.]+)\s*\(([^)]+)\)/i);
+            if (incomeMatch) {
+                const sourceName = incomeMatch[1].trim();
+                const amount = incomeMatch[2].replace(/,/g, '');
+                const freq = incomeMatch[3].trim().toLowerCase();
+                
+                const key = currentPerson ? `${currentPerson} - ${sourceName}` : sourceName;
+                details["Incomes"][key] = `${amount} ${freq}`;
+            }
+        } else if (currentSection === "expense") {
+            // Check for expense category header:
+            // "Food & Fuel (FFF):"
+            // "Hard Expenses:"
+            // "Soft Expenses:"
+            if (trimmed.endsWith(":")) {
+                const catName = trimmed.slice(0, -1).trim();
+                if (catName.toLowerCase().includes("food & fuel") || catName.toLowerCase().includes("fff")) {
+                    currentCategory = "FFF";
+                } else if (catName.toLowerCase().includes("hard")) {
+                    currentCategory = "Hard Expenses";
+                } else if (catName.toLowerCase().includes("soft")) {
+                    currentCategory = "Soft Expenses";
+                } else {
+                    currentCategory = "Hard Expenses"; // default/fallback
+                }
+                continue;
+            }
+            
+            // Check for expense line: "• Food: $400 (Weekly)"
+            const expenseMatch = trimmed.match(/^[•\-*\s]*([^:]+?)\s*:\s*\$?([0-9,.]+)\s*\(([^)]+)\)/i);
+            if (expenseMatch) {
+                const name = expenseMatch[1].trim();
+                const amount = expenseMatch[2].replace(/,/g, '');
+                const freq = expenseMatch[3].trim().toLowerCase();
+                
+                const cat = currentCategory || "Hard Expenses";
+                if (!details[cat]) {
+                    details[cat] = {};
+                }
+                details[cat][name] = `${amount} ${freq}`;
+            }
+        }
+    }
+    
+    return { "Form Field Details": details };
+  };
+
   const handleCopyExpensesAI = async () => {
     if (!copyExpensesText.trim()) return;
     setIsParsingAI(true);
@@ -833,7 +925,18 @@ const Tab3_IncomeExpenses: React.FC<Props> = ({ appState, setAppState, calculati
             return;
         }
 
-        // if it's not valid json, use AI to extract
+        // Check if it's the structured format with === INCOME === or === EXPENSES ===
+        if (copyExpensesText.includes('=== INCOME ===') || copyExpensesText.includes('=== EXPENSES ===')) {
+            const localParsed = parseStructuredText(copyExpensesText);
+            if (localParsed && (localParsed["Form Field Details"]["Person 1"] || Object.keys(localParsed["Form Field Details"]["Incomes"]).length > 0 || Object.keys(localParsed["Form Field Details"]["Hard Expenses"]).length > 0)) {
+                processExtractedJson(localParsed);
+                setIsCopyExpensesOpen(false);
+                setCopyExpensesText("");
+                return;
+            }
+        }
+
+        // if it's not valid json or structured text, use AI to extract
         const systemMsg = `You are a financial data extraction tool. Extract all incomes, living expenses, and personal details from the provided text into the EXACT JSON format below. Do not output anything other than pure JSON without markdown or backticks formatting.
 
 {
@@ -1021,19 +1124,7 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>
                         Paste Expenses
                     </button>
-                    <div className="relative overflow-hidden inline-block group">
-                        <button className="px-3 py-1.5 text-xs font-bold text-[#5B21B6] bg-[#5B21B6]/10 rounded-lg border border-[#5B21B6]/20 group-hover:bg-[#5B21B6] group-hover:text-white transition-all print:hidden uppercase tracking-widest flex items-center gap-2">
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-                            Import JSON
-                        </button>
-                        <input 
-                            type="file" 
-                            accept=".json" 
-                            onChange={handleImportExpenses}
-                            className="absolute w-full h-full inset-0 opacity-0 cursor-pointer"
-                            title="Upload Expenses JSON Scenario"
-                        />
-                    </div>
+                    {/* Import JSON button is hidden as requested */}
                 </div>
             </div>
         }>
