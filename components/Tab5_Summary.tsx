@@ -98,7 +98,7 @@ const Tab5_Summary: React.FC<Props> = ({ appState, setAppState, calculations, on
   
   // Wealth
   const monthlySavings = getMonthlyAmount(appState.loan.repayment, appState.loan.frequency);
-  const totalNetPositionAtRetirement = retirementWealthProjection.wealth + retirementWealthProjection.cashInHand + (retirementWealthProjection.homeEquity || 0);
+  const totalNetPositionAtRetirement = retirementWealthProjection.wealth - retirementWealthProjection.cashInHand + (retirementWealthProjection.homeEquity || 0);
 
   // Year 1 Calculation
   const { bankYear1, crownYear1 } = useMemo(() => {

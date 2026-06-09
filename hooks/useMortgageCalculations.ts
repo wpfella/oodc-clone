@@ -607,8 +607,16 @@ export const useMortgageCalculations = (appState: AppState) => {
                     const debt = bankSchedule?.[Math.round(years * 12)]?.remainingBalance ?? 0;
                     bankInvEquity += Math.max(0, fv - debt);
                 });
-                const bankNetWorth = Math.max(0, bankHomeVal - bankPrimaryDebt) + bankInvEquity;
-                data.push({ age, bank: bankNetWorth, crown: crown.wealth + crown.cashInHand + crown.homeEquity + crown.investmentEquity });
+                let bankCashAtAge = 0;
+                const bankTermMonths = bankLoanCalculation.termInYears * 12;
+                const ageMonths = Math.round(years * 12);
+                if (ageMonths > bankTermMonths) {
+                    const monthsDebtFree = ageMonths - bankTermMonths;
+                    const monthlyRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
+                    bankCashAtAge = monthsDebtFree * monthlyRepayment;
+                }
+                const bankNetWorth = Math.max(0, bankHomeVal - bankPrimaryDebt) + bankInvEquity - bankCashAtAge;
+                data.push({ age, bank: bankNetWorth, crown: crown.wealth - crown.cashInHand + crown.homeEquity + crown.investmentEquity });
             }
             return data;
         } catch (e) { return []; }
