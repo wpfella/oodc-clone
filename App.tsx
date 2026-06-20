@@ -102,6 +102,7 @@ export const initialAppState: AppState = {
     repayment: 2500,
     frequency: 'monthly',
     offsetBalance: 50000,
+    propertyName: 'Primary Property',
   },
   people: [
     { id: 1, name: 'Person 1', age: 35 },
@@ -167,6 +168,7 @@ export const emptyAppState: AppState = {
     repayment: 0,
     frequency: 'monthly',
     offsetBalance: 0,
+    propertyName: 'Primary Property',
   },
   people: [
     { id: 1, name: 'Person 1', age: 30 },
@@ -222,6 +224,7 @@ const sanitizeAppState = (state: AppState): AppState => {
     safeState.loan.interestRate = ensureFinite(safeState.loan.interestRate, 6.5);
     safeState.loan.repayment = ensureFinite(safeState.loan.repayment, 2500);
     safeState.loan.offsetBalance = ensureFinite(safeState.loan.offsetBalance, 0);
+    safeState.loan.propertyName = safeState.loan.propertyName || 'Primary Property';
 
     if (safeState.loan.interestRate > 20) safeState.loan.interestRate = 20;
     if (safeState.loan.interestRate < 0) safeState.loan.interestRate = 0;

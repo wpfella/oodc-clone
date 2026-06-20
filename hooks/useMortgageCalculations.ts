@@ -615,8 +615,8 @@ export const useMortgageCalculations = (appState: AppState) => {
                     const monthlyRepayment = getMonthlyAmount(loan.repayment, loan.frequency);
                     bankCashAtAge = monthsDebtFree * monthlyRepayment;
                 }
-                const bankNetWorth = Math.max(0, bankHomeVal - bankPrimaryDebt) + bankInvEquity - bankCashAtAge;
-                data.push({ age, bank: bankNetWorth, crown: crown.wealth - crown.cashInHand + crown.homeEquity + crown.investmentEquity });
+                const bankNetWorth = Math.max(0, bankHomeVal - bankPrimaryDebt) + bankInvEquity;
+                data.push({ age, bank: bankNetWorth, crown: crown.wealth + crown.homeEquity + crown.investmentEquity });
             }
             return data;
         } catch (e) { return []; }

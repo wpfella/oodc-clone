@@ -129,6 +129,7 @@ export interface LoanDetails {
   loanType?: 'P&I' | 'IO';
   loanTerm?: number;
   interestOnlyTerm?: number;
+  propertyName?: string;
 }
 
 export interface AmortizationDataPoint {

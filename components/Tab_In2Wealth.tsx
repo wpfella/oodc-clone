@@ -100,7 +100,7 @@ const Tab_In2Wealth: React.FC<Props> = ({ appState, setAppState, calculations })
   const crownSharesWealth = crownProjections.wealth;
   const crownCash = crownProjections.cashInHand;
   
-  const crownTotalNet = crownHomeEquity + crownInvPropsEquity + crownSharesWealth - crownCash;
+  const crownTotalNet = crownHomeEquity + crownInvPropsEquity + crownSharesWealth;
 
   // --- BANK PATH CALCULATIONS ---
   
@@ -130,7 +130,7 @@ const Tab_In2Wealth: React.FC<Props> = ({ appState, setAppState, calculations })
   }
 
   const bankSharesWealth = 0; // Typically 0 in Bank scenario
-  const bankTotalNet = bankHomeEquity + bankInvPropsEquity + bankSharesWealth - bankCash;
+  const bankTotalNet = bankHomeEquity + bankInvPropsEquity + bankSharesWealth;
 
   // Investment Power Calculations
   const yearsSaved = Math.max(0, bankLoanCalculation.termInYears - crownMoneyLoanCalculation.termInYears);
@@ -389,7 +389,7 @@ const Tab_In2Wealth: React.FC<Props> = ({ appState, setAppState, calculations })
               </div>
           </div>
           <p className="text-center text-xs text-[var(--text-color-muted)] italic">
-              *Total Net Position = Projected Home Equity + Investment Properties Equity + Wealth from Shares - Cash Spent on Lifestyle. Projections assume constant growth rates.
+              *Total Net Position = Projected Home Equity + Investment Properties Equity + Wealth from Investments. Projections assume constant growth rates.
           </p>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
