@@ -184,6 +184,7 @@ export interface AppState {
   marginalTaxRate: number;
   debtRecyclingPercentage: number;
   notepadContent: string;
+  incomeExpensesNotes: string;
   investmentCashflowScenario: 'bank' | 'crown' | string;
   customSections: CustomSection[];
   investmentPropertyTaxRate: number;

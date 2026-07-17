@@ -155,6 +155,7 @@ export const initialAppState: AppState = {
   marginalTaxRate: 32.5,
   debtRecyclingPercentage: 100,
   notepadContent: '',
+  incomeExpensesNotes: '',
   investmentCashflowScenario: 'crown',
   customSections: [],
   investmentPropertyTaxRate: 35,
@@ -198,6 +199,7 @@ export const emptyAppState: AppState = {
   marginalTaxRate: 32.5,
   debtRecyclingPercentage: 100,
   notepadContent: '',
+  incomeExpensesNotes: '',
   investmentCashflowScenario: 'crown',
   customSections: [],
   investmentPropertyTaxRate: 35,
@@ -316,6 +318,9 @@ const sanitizeAppState = (state: AppState): AppState => {
     safeState.debtRecyclingPercentage = ensureFinite(safeState.debtRecyclingPercentage, 100);
     safeState.investmentPropertyTaxRate = ensureFinite(safeState.investmentPropertyTaxRate, 35);
 
+    if (typeof safeState.incomeExpensesNotes === 'undefined') {
+        safeState.incomeExpensesNotes = '';
+    }
     if (!safeState.investmentCashflowScenario) {
         safeState.investmentCashflowScenario = 'crown';
     }
@@ -496,7 +501,13 @@ const App: React.FC = () => {
         return serializableData;
       };
       const jsonData = { appState: appState, calculations: getSerializableCalculations(calculations) };
-      const payload = { client_email: appState.clientEmail, client_phone: appState.clientPhone, jsonData: jsonData };
+      const payload = {
+        client_email: appState.clientEmail,
+        client_phone: appState.clientPhone,
+        notes: appState.incomeExpensesNotes || '',
+        income_expenses_notes: appState.incomeExpensesNotes || '',
+        jsonData: jsonData
+      };
       await fetch(ZAPIER_WEBHOOK_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
       setZapierStatus('success');
     } catch (error) {

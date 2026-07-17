@@ -1148,6 +1148,14 @@ Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly
             <div className="space-y-2">{renderExpenseRows('Other')}</div>
             <button onClick={() => addListItem(expenses, (l) => setAppState(s => ({...s, expenses: l})), {name: '', amount: 0, category: 'Other', frequency: 'monthly'})} className="mt-2 text-sm text-[var(--title-color)] hover:opacity-80 transition-opacity font-semibold print:hidden">+ Add Other</button>
         </Card>
+        <Card title="Income & Expenses Notes">
+            <textarea
+                value={appState.incomeExpensesNotes || ''}
+                onChange={(e) => setAppState(prev => ({ ...prev, incomeExpensesNotes: e.target.value }))}
+                className="w-full bg-[var(--input-bg-color)] p-3 rounded-xl border border-[var(--input-border-color)] focus:outline-none focus:ring-2 focus:ring-[var(--input-border-focus-color)] text-sm transition-all text-[var(--text-color)] resize-y min-h-[120px]"
+                placeholder="Add notes about income and expenses here... (These notes will be sent to Zapier/HubSpot)"
+            />
+        </Card>
       </div>
 
       {/* Right Column */}
