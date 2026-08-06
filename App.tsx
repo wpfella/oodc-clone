@@ -65,7 +65,7 @@ const LOCAL_STORAGE_KEY = 'crownMoneyCalculatorState';
 const SCENARIOS_STORAGE_KEY = 'crownMoneyCalculatorScenariosV2';
 
 const ZAPIER_WEBHOOK_URL = 'https://hooks.zapier.com/hooks/catch/23718141/u9jdfar/';
-const UPLOAD_PASSWORD = 'Crown';
+const UPLOAD_PASSWORD = 'Krown 26';
 
 const AWARDS = [
     "https://storage.googleapis.com/crown_money/Awards/2021_Better%20Business%20Awards_SA_Best%20Customer%20Service%20(Individual)_FINALIST.png",
@@ -684,7 +684,7 @@ const App: React.FC = () => {
 
   const primaryClientEmail = appState.clientEmail;
   const buttonBaseClasses = "p-2 bg-[var(--card-bg-color)] hover:bg-[var(--input-bg-color)] rounded-md flex items-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[var(--bg-color)] focus:ring-[var(--title-color)]";
-  const APP_PASSWORD = 'Crown';
+  const APP_PASSWORD = 'Krown 26';
 
   const handleLoginSuccess = () => {
     try { 
