@@ -490,14 +490,15 @@ export const useMortgageCalculations = (appState: AppState) => {
     const wealthCalculations = useMemo(() => {
         const { crownSurplus } = budgetCalculations;
         const wealthCalcs = (endAge: number) => {
-            let wealth = 0, cashInHand = 0, homeEquity = 0, investmentEquity = 0;
+            let wealth = 0, cashInHand = 0, homeEquity = 0, investmentEquity = 0, totalInvested = 0, investmentMonths = 0;
             const yearsElapsed = endAge - youngestPersonAge;
             if (isFinite(crownMoneyLoanCalculation.termInYears)) {
-                const investmentMonths = (endAge - (youngestPersonAge + crownMoneyLoanCalculation.termInYears)) * 12;
+                investmentMonths = Math.max(0, (endAge - (youngestPersonAge + crownMoneyLoanCalculation.termInYears)) * 12);
                 if (investmentMonths > 0) {
                     const monthlyGrowthRate = Math.pow(1 + (investmentGrowthRate / 100), 1/12) - 1;
                     const monthlyInv = crownSurplus * (investmentAmountPercentage / 100);
                     wealth = monthlyInv > 0 ? monthlyInv * ((Math.pow(1 + monthlyGrowthRate, investmentMonths) - 1) / monthlyGrowthRate) : monthlyInv * investmentMonths;
+                    totalInvested = monthlyInv * investmentMonths;
                     cashInHand = (crownSurplus - monthlyInv) * investmentMonths;
                 }
             }
@@ -508,7 +509,7 @@ export const useMortgageCalculations = (appState: AppState) => {
                 const debt = propData?.crown.amortizationSchedule[Math.round(yearsElapsed * 12) - 1]?.remainingBalance ?? 0;
                 investmentEquity += Math.max(0, fv - debt);
             });
-            return { wealth, cashInHand, homeEquity, investmentEquity };
+            return { wealth, cashInHand, homeEquity, investmentEquity, totalInvested, investmentMonths };
         };
         return { retirementWealthProjection: wealthCalcs(idealRetirementAge), wealthCalcs };
     }, [budgetCalculations, crownMoneyLoanCalculation, investmentAmountPercentage, investmentGrowthRate, idealRetirementAge, youngestPersonAge, loan.propertyValue, propertyGrowthRate, investmentProperties, investmentLoanCalculations]);

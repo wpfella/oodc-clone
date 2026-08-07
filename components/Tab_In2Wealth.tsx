@@ -99,6 +99,10 @@ const Tab_In2Wealth: React.FC<Props> = ({ appState, setAppState, calculations })
   const crownInvPropsEquity = crownProjections.investmentEquity;
   const crownSharesWealth = crownProjections.wealth;
   const crownCash = crownProjections.cashInHand;
+  const crownTotalInvested = crownProjections.totalInvested || 0;
+  const crownInvestmentGrowth = Math.max(0, crownSharesWealth - crownTotalInvested);
+  const crownInvestmentMonths = crownProjections.investmentMonths || 0;
+  const crownInvestmentYears = (crownInvestmentMonths / 12).toFixed(1);
   
   const crownTotalNet = crownHomeEquity + crownInvPropsEquity + crownSharesWealth;
 
@@ -199,7 +203,7 @@ const Tab_In2Wealth: React.FC<Props> = ({ appState, setAppState, calculations })
               <div className="text-center mb-6">
                   <h3 className="text-md font-bold text-[var(--title-color)] mb-2">Your Investment Power <InfoIcon className="inline h-4 w-4 mb-1"/></h3>
                   <p className="text-sm text-[var(--text-color)]">
-                      By paying off your loan <span className="font-bold">{yearsSaved.toFixed(1)} years earlier</span>, your entire monthly surplus becomes free cash. This is the amount you can now invest.
+                      By paying off your loan <span className="font-bold">{yearsSaved.toFixed(1)} years earlier</span>, your entire monthly surplus becomes free cash. This is the amount you can now decide to invest or keep for lifestyle spending.
                   </p>
               </div>
               
@@ -242,7 +246,7 @@ const Tab_In2Wealth: React.FC<Props> = ({ appState, setAppState, calculations })
                         />
                    </div>
                    <div className="flex items-center gap-1 bg-[var(--input-bg-color)] rounded-md border border-[var(--border-color)] overflow-hidden">
-                       {[25, 50, 75, 100].map(pct => (
+                       {[0, 25, 50, 75, 100].map(pct => (
                            <button
                                 key={pct}
                                 onClick={() => handleStateChange('investmentAmountPercentage', pct)}
@@ -255,16 +259,43 @@ const Tab_In2Wealth: React.FC<Props> = ({ appState, setAppState, calculations })
                    <div className="w-16 text-right font-bold text-[var(--text-color)]">{investmentAmountPercentage}%</div>
                </div>
                
-               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                    <div className="p-4 rounded-lg bg-green-50 dark:bg-green-900/20 text-center border border-green-100 dark:border-green-800">
-                       <p className="text-sm text-green-800 dark:text-green-300 font-semibold mb-1">Monthly Investment</p>
+                       <p className="text-sm text-green-800 dark:text-green-300 font-semibold mb-1">Monthly Investment ({investmentAmountPercentage}%)</p>
                        <p className="text-2xl font-bold text-green-700 dark:text-green-400">{formatCurrency(monthlyInvestment)}</p>
                    </div>
                     <div className="p-4 rounded-lg bg-indigo-50 dark:bg-indigo-900/20 text-center border border-indigo-100 dark:border-indigo-800">
-                       <p className="text-sm text-indigo-800 dark:text-indigo-300 font-semibold mb-1">Monthly Cash In Hand</p>
+                       <p className="text-sm text-indigo-800 dark:text-indigo-300 font-semibold mb-1">Monthly Cash for Lifestyle ({100 - investmentAmountPercentage}%)</p>
                        <p className="text-2xl font-bold text-indigo-700 dark:text-indigo-400">{formatCurrency(monthlyCashInHand)}</p>
                    </div>
                </div>
+
+               {crownInvestmentMonths > 0 && (
+                   <div className="mb-6 p-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-slate-800 space-y-3">
+                       <h5 className="text-xs font-bold text-[var(--text-color-muted)] uppercase tracking-wider text-center">
+                           Accumulated over {crownInvestmentYears} Investment Years (Age {Math.round(selectedPerson.age + crownMoneyLoanCalculation.termInYears)} to {idealRetirementAge})
+                       </h5>
+                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+                           <div className="p-3 rounded-lg bg-white dark:bg-white/5 border border-slate-100 dark:border-slate-800">
+                               <p className="text-[11px] text-[var(--text-color-muted)] font-medium">Total Capital Invested</p>
+                               <p className="text-lg font-bold text-slate-800 dark:text-slate-200">{formatCurrency(crownTotalInvested)}</p>
+                           </div>
+                           <div className="p-3 rounded-lg bg-white dark:bg-white/5 border border-slate-100 dark:border-slate-800">
+                               <p className="text-[11px] text-[var(--text-color-muted)] font-medium">Investment Value @ Retirement</p>
+                               <p className="text-lg font-bold text-green-600 dark:text-green-400">{formatCurrency(crownSharesWealth)}</p>
+                               {crownInvestmentGrowth > 0 && (
+                                   <p className="text-[10px] text-green-700 dark:text-green-300 font-semibold">
+                                       (+{formatCurrency(crownInvestmentGrowth)} growth)
+                                   </p>
+                               )}
+                           </div>
+                           <div className="p-3 rounded-lg bg-white dark:bg-white/5 border border-slate-100 dark:border-slate-800">
+                               <p className="text-[11px] text-[var(--text-color-muted)] font-medium">Total Lifestyle Cash Available</p>
+                               <p className="text-lg font-bold text-indigo-600 dark:text-indigo-400">{formatCurrency(crownCash)}</p>
+                           </div>
+                       </div>
+                   </div>
+               )}
 
                <div className="space-y-6">
                     <SliderInput 
@@ -315,7 +346,7 @@ const Tab_In2Wealth: React.FC<Props> = ({ appState, setAppState, calculations })
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Bank Path */}
-              <div className="bg-[#F3F4F6] dark:bg-white/5 p-6 rounded-2xl border border-transparent">
+              <div className="bg-[#F3F4F6] dark:bg-white/5 p-6 rounded-2xl border border-transparent shadow-sm">
                   <h3 className="text-center font-bold text-[var(--text-color)] text-xl mb-1">Your Bank's Path</h3>
                   <p className="text-center text-xs text-[var(--text-color-muted)] mb-6 uppercase tracking-wider">At Retirement Age {idealRetirementAge}</p>
                   
@@ -325,21 +356,31 @@ const Tab_In2Wealth: React.FC<Props> = ({ appState, setAppState, calculations })
                           <span className="font-bold text-[var(--text-color)] text-lg">{formatCurrency(bankHomeEquity)}</span>
                       </div>
                       
-                      <div className="flex justify-between items-center text-sm">
-                          <span className="text-[var(--text-color-muted)]">Investment Properties Equity <InfoIcon className="inline h-3 w-3"/></span>
-                          <span className="font-bold text-[var(--text-color)] text-lg">{formatCurrency(bankInvPropsEquity)}</span>
+                      {investmentProperties && investmentProperties.length > 0 && (
+                          <div className="flex justify-between items-center text-sm">
+                              <span className="text-[var(--text-color-muted)]">Investment Properties Equity <InfoIcon className="inline h-3 w-3"/></span>
+                              <span className="font-bold text-[var(--text-color)] text-lg">{formatCurrency(bankInvPropsEquity)}</span>
+                          </div>
+                      )}
+
+                      <div className="p-3 bg-black/5 dark:bg-white/5 rounded-xl border border-gray-200 dark:border-gray-700/50 space-y-1">
+                          <div className="flex justify-between items-center text-sm">
+                              <div className="flex flex-col">
+                                <span className="font-semibold text-[var(--text-color)]">Wealth from Investments</span>
+                                <span className="text-[10px] text-[var(--text-color-muted)]">Shares / Investment Portfolio</span>
+                              </div>
+                              <span className="font-bold text-[var(--text-color)] text-lg">{formatCurrency(bankSharesWealth)}</span>
+                          </div>
                       </div>
 
-                      <div className="flex justify-between items-center text-sm">
-                          <div className='flex flex-col'>
-                            <span className="text-[var(--text-color-muted)]">Wealth from Investments <InfoIcon className="inline h-3 w-3"/></span>
-                            <span className="text-[10px] text-[var(--text-color-muted)] italic">(Shares/Cash)</span>
+                      <div className="p-3 bg-black/5 dark:bg-white/5 rounded-xl border border-gray-200 dark:border-gray-700/50 space-y-1">
+                          <div className="flex justify-between items-center text-sm">
+                              <div className="flex flex-col">
+                                <span className="font-semibold text-[var(--text-color)]">Available for Lifestyle Spending</span>
+                                <span className="text-[10px] text-[var(--text-color-muted)]">Freed repayments post-bank loan payoff</span>
+                              </div>
+                              <span className="font-bold text-[var(--text-color)] text-lg">{formatCurrency(bankCash)}</span>
                           </div>
-                          <span className="font-bold text-[var(--text-color)] text-lg">{formatCurrency(bankSharesWealth)}</span>
-                      </div>
-                       <div className="flex justify-between items-center text-sm">
-                          <span className="text-[var(--text-color-muted)] uppercase text-xs">Cash Spent on Lifestyle Since Being Debt Free</span>
-                          <span className="font-bold text-[var(--text-color)] text-lg">{formatCurrency(bankCash)}</span>
                       </div>
                       
                       <div className="pt-4 mt-4 border-t border-gray-300 dark:border-gray-600">
@@ -352,7 +393,7 @@ const Tab_In2Wealth: React.FC<Props> = ({ appState, setAppState, calculations })
               </div>
 
               {/* Crown Path */}
-              <div className="bg-[#EEF2FF] dark:bg-[#EEF2FF]/10 p-6 rounded-2xl border border-[var(--title-color)]/20">
+              <div className="bg-[#EEF2FF] dark:bg-[#EEF2FF]/10 p-6 rounded-2xl border border-[var(--title-color)]/20 shadow-sm">
                   <h3 className="text-center font-bold text-[var(--text-color)] text-xl mb-1">The Crown Money Path 🏆</h3>
                   <p className="text-center text-xs text-[var(--text-color-muted)] mb-6 uppercase tracking-wider">At Retirement Age {idealRetirementAge}</p>
                   
@@ -362,21 +403,54 @@ const Tab_In2Wealth: React.FC<Props> = ({ appState, setAppState, calculations })
                           <span className="font-bold text-green-600 dark:text-green-400 text-lg">{formatCurrency(crownHomeEquity)}</span>
                       </div>
 
-                      <div className="flex justify-between items-center text-sm">
-                          <span className="text-[var(--text-color-muted)]">Investment Properties Equity <InfoIcon className="inline h-3 w-3"/></span>
-                          <span className="font-bold text-green-600 dark:text-green-400 text-lg">{formatCurrency(crownInvPropsEquity)}</span>
+                      {investmentProperties && investmentProperties.length > 0 && (
+                          <div className="flex justify-between items-center text-sm">
+                              <span className="text-[var(--text-color-muted)]">Investment Properties Equity <InfoIcon className="inline h-3 w-3"/></span>
+                              <span className="font-bold text-green-600 dark:text-green-400 text-lg">{formatCurrency(crownInvPropsEquity)}</span>
+                          </div>
+                      )}
+
+                      {/* Investment Portfolio Breakdown */}
+                      <div className="p-3 bg-white/60 dark:bg-white/5 rounded-xl border border-indigo-100 dark:border-indigo-900/30 space-y-2">
+                          <div className="flex justify-between items-center text-sm">
+                              <div className="flex flex-col">
+                                <span className="font-semibold text-[var(--text-color)]">Wealth from Investments</span>
+                                <span className="text-[10px] text-[var(--text-color-muted)]">
+                                    {investmentAmountPercentage}% of surplus invested @ {investmentGrowthRate}% p.a.
+                                </span>
+                              </div>
+                              <span className="font-bold text-green-600 dark:text-green-400 text-lg">{formatCurrency(crownSharesWealth)}</span>
+                          </div>
+                          
+                          {investmentAmountPercentage > 0 && crownInvestmentMonths > 0 ? (
+                              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-indigo-100 dark:border-indigo-900/30 text-xs">
+                                  <div className="bg-indigo-50/50 dark:bg-indigo-900/20 p-2 rounded text-center">
+                                      <span className="text-[var(--text-color-muted)] block text-[10px]">Total Invested</span>
+                                      <span className="font-semibold text-slate-700 dark:text-slate-300">{formatCurrency(crownTotalInvested)}</span>
+                                  </div>
+                                  <div className="bg-green-50/50 dark:bg-green-900/20 p-2 rounded text-center">
+                                      <span className="text-[var(--text-color-muted)] block text-[10px]">Investment Growth</span>
+                                      <span className="font-bold text-green-600 dark:text-green-400">+{formatCurrency(crownInvestmentGrowth)}</span>
+                                  </div>
+                              </div>
+                          ) : (
+                              <div className="text-[11px] text-[var(--text-color-muted)] italic text-center pt-1">
+                                  0% allocated to investing (100% kept for lifestyle spending)
+                              </div>
+                          )}
                       </div>
 
-                      <div className="flex justify-between items-center text-sm">
-                          <div className='flex flex-col'>
-                            <span className="text-[var(--text-color-muted)]">Wealth from Investments <InfoIcon className="inline h-3 w-3"/></span>
-                            <span className="text-[10px] text-[var(--text-color-muted)] italic">(Shares/Cash)</span>
+                      {/* Lifestyle Spending Money */}
+                      <div className="p-3 bg-white/60 dark:bg-white/5 rounded-xl border border-indigo-100 dark:border-indigo-900/30 space-y-1">
+                          <div className="flex justify-between items-center text-sm">
+                              <div className="flex flex-col">
+                                <span className="font-semibold text-[var(--text-color)]">Available for Lifestyle Spending</span>
+                                <span className="text-[10px] text-[var(--text-color-muted)]">
+                                    {100 - investmentAmountPercentage}% of surplus kept for lifestyle ({crownInvestmentYears} yrs)
+                                </span>
+                              </div>
+                              <span className="font-bold text-indigo-600 dark:text-indigo-400 text-lg">{formatCurrency(crownCash)}</span>
                           </div>
-                          <span className="font-bold text-green-600 dark:text-green-400 text-lg">{formatCurrency(crownSharesWealth)}</span>
-                      </div>
-                       <div className="flex justify-between items-center text-sm">
-                          <span className="text-[var(--text-color-muted)] uppercase text-xs">Cash Spent on Lifestyle Since Being Debt Free</span>
-                          <span className="font-bold text-[var(--text-color)] text-lg">{formatCurrency(crownCash)}</span>
                       </div>
                       
                       <div className="pt-4 mt-4 border-t border-[var(--title-color)]/20">
