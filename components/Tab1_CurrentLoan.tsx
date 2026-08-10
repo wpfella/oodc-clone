@@ -282,8 +282,8 @@ const Tab1_CurrentLoan: React.FC<Props> = ({ appState, setAppState, calculations
             />
         }>
           <div className="space-y-6">
-            <SliderInput label="Property Value" value={loan.propertyValue} onChange={val => handleLoanChange('propertyValue', val)} min={100000} max={4000000} step={10000} unit="$" />
-            <SliderInput label="Loan Amount" value={loan.amount} onChange={val => handleLoanChange('amount', val)} min={50000} max={2000000} step={1000} unit="$" />
+            <SliderInput label="Property Value" value={loan.propertyValue} onChange={val => handleLoanChange('propertyValue', val)} min={100000} max={10000000} step={10000} unit="$" />
+            <SliderInput label="Loan Amount" value={loan.amount} onChange={val => handleLoanChange('amount', val)} min={50000} max={5000000} step={1000} unit="$" />
             <SliderInput label="Offset Balance" value={loan.offsetBalance || 0} onChange={val => handleLoanChange('offsetBalance', val)} min={0} max={loan.amount} step={1000} unit="$" />
             <div className="text-right -mt-4 text-sm text-[var(--text-color-muted)] print:hidden flex items-center justify-end gap-1">
               <span>Net Loan Amount:</span>
