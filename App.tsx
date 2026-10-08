@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AppState, Tab, ExpenseItem, CustomSection } from './types';
 import Tab1_CurrentLoan from './components/Tab1_CurrentLoan';
+import Tab_HealthCheck from './components/Tab_HealthCheck';
 import Tab2_InterestBreakdown from './components/Tab2_InterestBreakdown';
 import Tab3_IncomeExpenses from './components/Tab3_IncomeExpenses';
 import Tab_InvestmentProperties from './components/Tab_InvestmentProperties';
@@ -159,6 +160,10 @@ export const initialAppState: AppState = {
   investmentCashflowScenario: 'crown',
   customSections: [],
   investmentPropertyTaxRate: 35,
+  healthCheck: {
+    answers: {},
+    financialWorryNote: '',
+  },
 };
 
 export const emptyAppState: AppState = {
@@ -203,6 +208,10 @@ export const emptyAppState: AppState = {
   investmentCashflowScenario: 'crown',
   customSections: [],
   investmentPropertyTaxRate: 35,
+  healthCheck: {
+    answers: {},
+    financialWorryNote: '',
+  },
 };
 
 const zapierMessages = {
@@ -325,6 +334,9 @@ const sanitizeAppState = (state: AppState): AppState => {
         safeState.investmentCashflowScenario = 'crown';
     }
     if (!safeState.customSections) safeState.customSections = [];
+    if (!safeState.healthCheck) {
+        safeState.healthCheck = { answers: {}, financialWorryNote: '' };
+    }
 
     return safeState;
 };
@@ -539,6 +551,7 @@ const App: React.FC = () => {
   };
 
   const tabs: { id: Tab; label: string; component: React.ReactNode }[] = [
+    { id: Tab.HealthCheck, label: 'Health Check', component: <Tab_HealthCheck appState={appState} setAppState={setAppState} calculations={calculations} /> },
     { id: Tab.CurrentLoan, label: 'Current Loan', component: <Tab1_CurrentLoan appState={appState} setAppState={setAppState} calculations={calculations} setWarningToast={setWarningToast} /> },
     { id: Tab.InterestBreakdown, label: 'Int Breakdown', component: <Tab2_InterestBreakdown appState={appState} setAppState={setAppState} calculations={calculations} setWarningToast={setWarningToast} /> },
     { id: Tab.InvestmentProperties, label: 'Investments', component: <Tab_InvestmentProperties appState={appState} setAppState={setAppState} calculations={calculations} setWarningToast={setWarningToast} /> },

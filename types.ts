@@ -1,5 +1,6 @@
 
 export enum Tab {
+  HealthCheck = 'health-check',
   CurrentLoan = 'current-loan',
   InterestBreakdown = 'interest-breakdown',
   InvestmentProperties = 'investment-properties',
@@ -10,6 +11,13 @@ export enum Tab {
   In2Wealth = 'in2wealth',
   Reports = 'reports',
   Summary = 'summary',
+}
+
+export interface HealthCheckState {
+  answers: Record<number, boolean | null>;
+  debtFreeAgeCurrentPath?: number | string;
+  retirementTargetAge?: number | string;
+  financialWorryNote?: string;
 }
 
 export type Frequency = 'weekly' | 'fortnightly' | 'monthly' | 'annually' | 'quarterly';
@@ -188,5 +196,6 @@ export interface AppState {
   investmentCashflowScenario: 'bank' | 'crown' | string;
   customSections: CustomSection[];
   investmentPropertyTaxRate: number;
+  healthCheck?: HealthCheckState;
 }
 
