@@ -80,7 +80,7 @@ function isAuthorizedFirebaseUser(auth?: { token?: { email?: string; email_verif
     return email.endsWith("@crown.money") || email === "chetanmashru@gmail.com";
 }
 
-export const verifyMasterPassword = onCall({ cors: true, maxInstances: 10 }, async (request) => {
+export const verifyMasterPassword = onCall({ cors: true, invoker: "public", maxInstances: 10 }, async (request) => {
     const expectedPassword = process.env.MASTER_PASSWORD;
     if (!expectedPassword) {
         throw new HttpsError("internal", "Master password not configured on the server.");
@@ -111,7 +111,7 @@ export const verifyMasterPassword = onCall({ cors: true, maxInstances: 10 }, asy
     return { valid: true, sessionToken };
 });
 
-export const generateGeminiResponse = onCall({ cors: true, maxInstances: 10 }, async (request) => {
+export const generateGeminiResponse = onCall({ cors: true, invoker: "public", maxInstances: 10 }, async (request) => {
     const isFirebaseAuthorized = isAuthorizedFirebaseUser(request.auth);
     const isQuickLoginAuthorized = verifySessionToken(request.data?.sessionToken);
 
