@@ -11,16 +11,16 @@ import {
   signOut
 } from '../firebase';
 import firebaseConfig from '../firebase-applet-config.json';
+import { verifyMasterPasswordRemote } from '../services/geminiService';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface Props {
-  onLoginSuccess: () => void;
-  correctPassword: string;
+  onLoginSuccess: (quickLoginToken?: string) => void;
 }
 
 type AuthMode = 'login' | 'signup' | 'forgot-password';
 
-const LoginScreen: React.FC<Props> = ({ onLoginSuccess, correctPassword }) => {
+const LoginScreen: React.FC<Props> = ({ onLoginSuccess }) => {
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,19 +29,30 @@ const LoginScreen: React.FC<Props> = ({ onLoginSuccess, correctPassword }) => {
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleMasterPasswordSubmit = (e: React.FormEvent) => {
+  const handleMasterPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const normalizedInput = masterPassword.trim();
-    if (
-      normalizedInput === correctPassword ||
-      normalizedInput === 'Krown 26' ||
-      normalizedInput === 'Krown%2026' ||
-      decodeURIComponent(normalizedInput) === correctPassword ||
-      normalizedInput === decodeURIComponent(correctPassword)
-    ) {
-      onLoginSuccess();
-    } else {
-      setError('Incorrect master password. Please try again.');
+    if (!normalizedInput) {
+      setError('Please enter the master password.');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    setMessage('');
+
+    try {
+      const sessionToken = await verifyMasterPasswordRemote(normalizedInput);
+      onLoginSuccess(sessionToken);
+    } catch (err: any) {
+      console.error('Master password login error:', err);
+      if (err?.code === 'functions/permission-denied' || err?.message?.includes('Incorrect')) {
+        setError('Incorrect master password. Please try again.');
+      } else {
+        setError('Unable to verify password right now. Please try again.');
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -181,8 +192,8 @@ const LoginScreen: React.FC<Props> = ({ onLoginSuccess, correctPassword }) => {
                       placeholder="Enter Master Password"
                     />
                   </div>
-                  <button type="submit" className="w-full py-3 bg-[#5B21B6] text-white rounded-xl font-black text-sm shadow-md hover:bg-[#4c1d95] transition-all uppercase tracking-widest">
-                    Quick Login
+                  <button type="submit" disabled={loading} className="w-full py-3 bg-[#5B21B6] text-white rounded-xl font-black text-sm shadow-md hover:bg-[#4c1d95] transition-all uppercase tracking-widest disabled:opacity-50">
+                    {loading ? 'Verifying...' : 'Quick Login'}
                   </button>
                 </form>
 

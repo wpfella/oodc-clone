@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { httpsCallable } from 'firebase/functions';
-import { functions } from '../firebase';
+import { callGemini } from '../services/geminiService';
 import Modal from './common/Modal';
 import { AppState, IncomeItem, ExpenseItem, FutureChange, FutureLumpSum, LoanDetails, LoanSummary } from '../types';
 import Card from './common/Card';
@@ -953,13 +952,12 @@ const Tab3_IncomeExpenses: React.FC<Props> = ({ appState, setAppState, calculati
 
 Use frequencies matching exactly one of: weekly, fortnightly, monthly, quarterly, annually. Try to accurately map standard household expenses into either 'FFF', 'Hard Expenses', or 'Soft Expenses'.`;
 
-        const generateGeminiResponse = httpsCallable(functions, 'generateGeminiResponse');
-        const result = await generateGeminiResponse({ 
+        const result = await callGemini({
             model: 'gemini-2.5-flash',
             prompt: `${systemMsg}\nText to parse:\n${copyExpensesText}`
-        }) as any;
+        });
         
-        let resultText = (result.data?.text || "").trim();
+        let resultText = (result.text || "").trim();
         if (resultText.startsWith("\`\`\`json")) {
             resultText = resultText.replace(/^\`\`\`json/i, '').replace(/\`\`\`$/i, '').trim();
         } else if (resultText.startsWith("\`\`\`")) {

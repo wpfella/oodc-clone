@@ -1,7 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { httpsCallable } from 'firebase/functions';
-import { functions } from '../firebase';
+import { callGemini } from '../services/geminiService';
 import Modal from './common/Modal';
 import { SparklesIcon, TrashIcon, SaveIcon, ArrowPathIcon } from './common/IconComponents';
 import { AppState, CustomSection } from '../types';
@@ -51,13 +50,12 @@ const AICommandCenter: React.FC<Props> = ({ appState, calculations, isOpen, onCl
             Target View: ${targetTab}
             `;
 
-            const generateGeminiResponse = httpsCallable(functions, 'generateGeminiResponse');
-            const result = await generateGeminiResponse({ 
+            const result = await callGemini({
                 model: 'gemini-3-flash-preview',
                 prompt: `${systemMsg}\nBuild this specific view for the sales team: ${prompt}`
-            }) as any;
+            });
 
-            setGeneratedHtml(result.data?.text);
+            setGeneratedHtml(result.text);
         } catch (e) {
             console.error(e);
             setGeneratedHtml('<div class="text-red-500 p-4 font-bold">Sorry, I couldn\'t build that view right now. Please check the inputs and try again.</div>');

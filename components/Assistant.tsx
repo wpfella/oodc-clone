@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { httpsCallable } from 'firebase/functions';
-import { functions } from '../firebase';
+import { callGemini } from '../services/geminiService';
 import { AppState, AmortizationDataPoint } from '../types';
 import { SparklesIcon, PaperAirplaneIcon, XMarkIcon } from './common/IconComponents';
 
@@ -125,13 +124,12 @@ ${context}
 User Question: "${userInput}"
 `;
             
-            const generateGeminiResponse = httpsCallable(functions, 'generateGeminiResponse');
-            const result = await generateGeminiResponse({ 
+            const result = await callGemini({
                 model: 'gemini-3-flash-preview',
                 prompt: prompt,
-            }) as any;
+            });
 
-            setMessages([...newMessages, { sender: 'ai', text: result.data?.text || '<p>I couldn\'t generate a response.</p>' }]);
+            setMessages([...newMessages, { sender: 'ai', text: result.text || '<p>I couldn\'t generate a response.</p>' }]);
 
         } catch (error) {
             console.error(error);

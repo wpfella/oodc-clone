@@ -20,6 +20,7 @@ import AdvancedCalculator from './components/common/AdvancedCalculator';
 import LoginScreen from './components/LoginScreen';
 import Sidebar from './components/Sidebar';
 import { storageService, Scenario } from './services/storageService';
+import { getQuickLoginToken, setQuickLoginToken, clearQuickLoginToken, verifyMasterPasswordRemote } from './services/geminiService';
 import { auth } from './firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import Notepad from './components/Notepad';
@@ -66,7 +67,6 @@ const LOCAL_STORAGE_KEY = 'crownMoneyCalculatorState';
 const SCENARIOS_STORAGE_KEY = 'crownMoneyCalculatorScenariosV2';
 
 const ZAPIER_WEBHOOK_URL = 'https://hooks.zapier.com/hooks/catch/23718141/u9jdfar/';
-const UPLOAD_PASSWORD = 'Krown 26';
 
 const AWARDS = [
     "https://storage.googleapis.com/crown_money/Awards/2021_Better%20Business%20Awards_SA_Best%20Customer%20Service%20(Individual)_FINALIST.png",
@@ -374,6 +374,7 @@ const App: React.FC = () => {
   const [isZapierPasswordModalOpen, setIsZapierPasswordModalOpen] = useState(false);
   const [zapierPasswordInput, setZapierPasswordInput] = useState('');
   const [zapierPasswordError, setZapierPasswordError] = useState('');
+  const [isVerifyingZapierPassword, setIsVerifyingZapierPassword] = useState(false);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<AppState | null>(null);
   const [isRevertModalOpen, setIsRevertModalOpen] = useState(false);
@@ -389,7 +390,9 @@ const App: React.FC = () => {
         setIsAuthenticated(true);
         setIsGoogleAuth(true);
       } else {
-        const isSessionAuth = sessionStorage.getItem('isAuthenticated') === 'true';
+        const isSessionAuth =
+          sessionStorage.getItem('isAuthenticated') === 'true' &&
+          Boolean(getQuickLoginToken());
         setIsAuthenticated(isSessionAuth);
         setIsGoogleAuth(false);
       }
@@ -428,7 +431,7 @@ const App: React.FC = () => {
 
   useEffect(() => {
     try {
-      if (sessionStorage.getItem('isAuthenticated') === 'true') {
+      if (sessionStorage.getItem('isAuthenticated') === 'true' && getQuickLoginToken()) {
         setIsAuthenticated(true);
       }
     } catch (error) {
@@ -540,13 +543,25 @@ const App: React.FC = () => {
     setIsZapierPasswordModalOpen(true);
   };
 
-  const handleZapierPasswordSubmit = () => {
-    if (zapierPasswordInput === UPLOAD_PASSWORD) {
-        setZapierPasswordError('');
-        setIsZapierPasswordModalOpen(false);
-        executeZapierSync();
-    } else {
+  const handleZapierPasswordSubmit = async () => {
+    if (!zapierPasswordInput.trim()) {
+      setZapierPasswordError('Please enter the password.');
+      return;
+    }
+    setIsVerifyingZapierPassword(true);
+    setZapierPasswordError('');
+    try {
+      await verifyMasterPasswordRemote(zapierPasswordInput);
+      setIsZapierPasswordModalOpen(false);
+      executeZapierSync();
+    } catch (err: any) {
+      if (err?.code === 'functions/permission-denied' || err?.message?.includes('Incorrect')) {
         setZapierPasswordError('Incorrect password. Please try again.');
+      } else {
+        setZapierPasswordError('Unable to verify password right now. Please try again.');
+      }
+    } finally {
+      setIsVerifyingZapierPassword(false);
     }
   };
 
@@ -697,16 +712,22 @@ const App: React.FC = () => {
 
   const primaryClientEmail = appState.clientEmail;
   const buttonBaseClasses = "p-2 bg-[var(--card-bg-color)] hover:bg-[var(--input-bg-color)] rounded-md flex items-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[var(--bg-color)] focus:ring-[var(--title-color)]";
-  const APP_PASSWORD = 'Krown 26';
 
-  const handleLoginSuccess = () => {
-    try { 
-      sessionStorage.setItem('isAuthenticated', 'true'); 
-      setIsAuthenticated(true); 
-    } 
-    catch (error) { 
-      console.error("Could not write to session storage:", error); 
-      setIsAuthenticated(true); 
+  const handleLoginSuccess = (quickLoginToken?: string) => {
+    try {
+      sessionStorage.setItem('isAuthenticated', 'true');
+      if (quickLoginToken) {
+        setQuickLoginToken(quickLoginToken);
+      } else {
+        clearQuickLoginToken();
+      }
+      setIsAuthenticated(true);
+    } catch (error) {
+      console.error("Could not write to session storage:", error);
+      if (quickLoginToken) {
+        setQuickLoginToken(quickLoginToken);
+      }
+      setIsAuthenticated(true);
     }
   };
 
@@ -715,7 +736,7 @@ const App: React.FC = () => {
     setInfoToast('Scenario loaded successfully!');
   };
 
-  if (!isAuthenticated) return <LoginScreen onLoginSuccess={handleLoginSuccess} correctPassword={APP_PASSWORD} />;
+  if (!isAuthenticated) return <LoginScreen onLoginSuccess={handleLoginSuccess} />;
 
   const currentTabLabel = tabs.find(t => t.id === activeTab)?.label || 'General';
 
@@ -835,7 +856,7 @@ const App: React.FC = () => {
                 <input type="password" value={zapierPasswordInput} onChange={(e) => setZapierPasswordInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleZapierPasswordSubmit()} className="w-full bg-[var(--input-bg-color)] p-2 rounded-md border border-[var(--input-border-color)] focus:outline-none focus:ring-2 focus:ring-[var(--input-border-focus-color)]" autoFocus />
             </div>
             {zapierPasswordError && ( <p className="text-sm text-red-400">{zapierPasswordError}</p> )}
-            <button onClick={handleZapierPasswordSubmit} className="w-full p-2 bg-[var(--button-bg-color)] text-white rounded-md font-semibold hover:bg-[var(--button-bg-hover-color)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--title-color)]">Confirm and Upload</button>
+            <button onClick={handleZapierPasswordSubmit} disabled={isVerifyingZapierPassword} className="w-full p-2 bg-[var(--button-bg-color)] text-white rounded-md font-semibold hover:bg-[var(--button-bg-hover-color)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--title-color)] disabled:opacity-50">{isVerifyingZapierPassword ? 'Verifying...' : 'Confirm and Upload'}</button>
         </div>
       </Modal>
 
