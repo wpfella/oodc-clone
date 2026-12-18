@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { AppState, LoanDetails, Frequency, AmortizationDataPoint, LoanSummary, FutureChange, InvestmentProperty, LoanFrequency, FutureLumpSum, OtherDebt } from '../types';
+import { getActiveInvestmentProperties } from '../utils/investmentPropertyValidation';
 
 const MONTHS_IN_YEAR = 12;
 const MAX_YEARS = 100;
@@ -250,7 +251,11 @@ export const calculateAmortization = (
 };
 
 export const useMortgageCalculations = (appState: AppState) => {
-    const { loan, incomes, expenses, otherDebts, investmentProperties, futureChanges, futureLumpSums, investmentAmountPercentage, investmentGrowthRate, idealRetirementAge, propertyGrowthRate, crownMoneyInterestRate, payoffStrategy, people, investmentPropertyTaxRate } = appState;
+    const { loan, incomes, expenses, otherDebts, investmentProperties: rawInvestmentProperties, futureChanges, futureLumpSums, investmentAmountPercentage, investmentGrowthRate, idealRetirementAge, propertyGrowthRate, crownMoneyInterestRate, payoffStrategy, people, investmentPropertyTaxRate } = appState;
+    const investmentProperties = useMemo(
+        () => getActiveInvestmentProperties(rawInvestmentProperties),
+        [rawInvestmentProperties]
+    );
     const youngestPersonAge = useMemo(() => {
         const ages = (people || []).map(p => p?.age ?? 30);
         return ages.length > 0 ? Math.min(...ages) : 30;

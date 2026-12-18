@@ -53,9 +53,10 @@ interface SidebarProps {
   appState: AppState;
   setAppState: React.Dispatch<React.SetStateAction<AppState>>;
   onLoadScenario: (data: AppState) => void;
+  onRequestSave?: (onContinue: (stateOverride?: AppState) => void) => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ appState, setAppState, onLoadScenario }) => {
+const Sidebar: React.FC<SidebarProps> = ({ appState, setAppState, onLoadScenario, onRequestSave }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
@@ -126,14 +127,14 @@ const Sidebar: React.FC<SidebarProps> = ({ appState, setAppState, onLoadScenario
     });
   }, [scenarios, searchQuery, activeFolderId, showDeleted]);
 
-  const handleSaveCurrent = async () => {
+  const executeSaveCurrent = async (stateToSave: AppState = appState) => {
     const name = prompt('Enter scenario name:');
     if (!name) return;
 
     const newScenario: Scenario = {
       id: crypto.randomUUID(),
       name,
-      data: appState,
+      data: stateToSave,
       tags: [],
       folderId: activeFolderId,
       isDeleted: false,
@@ -143,6 +144,16 @@ const Sidebar: React.FC<SidebarProps> = ({ appState, setAppState, onLoadScenario
     };
 
     await storageService.saveScenario(newScenario);
+  };
+
+  const handleSaveCurrent = async () => {
+    if (onRequestSave) {
+      onRequestSave((stateOverride) => {
+        void executeSaveCurrent(stateOverride || appState);
+      });
+      return;
+    }
+    await executeSaveCurrent();
   };
 
   const handleCreateFolder = async () => {

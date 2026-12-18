@@ -28,6 +28,11 @@ import Assistant from './components/Assistant';
 import AICommandCenter from './components/AICommandCenter';
 import { useDebounce } from './hooks/useDebounce';
 import Card from './components/common/Card';
+import {
+  getInvestmentPropertyIssues,
+  getActiveInvestmentProperties,
+  InvestmentPropertyIssue,
+} from './utils/investmentPropertyValidation';
 
 const lightPalette = {
     '--bg-color': '#F8F8F8',
@@ -406,6 +411,13 @@ const App: React.FC = () => {
   const [savedScenarios, setSavedScenarios] = useState<Scenario[]>([]);
   const [isNotepadOpen, setIsNotepadOpen] = useState(false);
   const importFileInputRef = useRef<HTMLInputElement>(null);
+  const [investmentWarningIssues, setInvestmentWarningIssues] = useState<InvestmentPropertyIssue[]>([]);
+  const [pendingInvestmentAction, setPendingInvestmentAction] = useState<
+    | { type: 'upload' }
+    | { type: 'save' }
+    | { type: 'sidebarSave'; onContinue: (stateOverride?: AppState) => void }
+    | null
+  >(null);
   
   useEffect(() => {
     if (infoToast) {
@@ -477,6 +489,14 @@ const App: React.FC = () => {
     }
   }, [appState]);
 
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const issues = getInvestmentPropertyIssues(appState.investmentProperties);
+    if (issues.some(i => i.reason === 'legacy_dummy')) {
+      setWarningToast('Heads up: Your restored session includes an example investment property ($500k/$400k) — check the Investments tab.');
+    }
+  }, [isAuthenticated]);
+
   const refreshScenarios = async () => {
     const s = await storageService.getScenarios();
     setSavedScenarios(s.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()));
@@ -515,7 +535,11 @@ const App: React.FC = () => {
         const { getMonthlyAmount, getAnnualAmount, calculatePIPayment, calculateIOPayment, wealthCalcs, ...serializableData } = calcs;
         return serializableData;
       };
-      const jsonData = { appState: appState, calculations: getSerializableCalculations(calculations) };
+      const cleanedAppState: AppState = {
+        ...appState,
+        investmentProperties: getActiveInvestmentProperties(appState.investmentProperties),
+      };
+      const jsonData = { appState: cleanedAppState, calculations: getSerializableCalculations(calculations) };
       const payload = {
         client_email: appState.clientEmail,
         client_phone: appState.clientPhone,
@@ -533,14 +557,24 @@ const App: React.FC = () => {
     }
   };
   
+  const openZapierPasswordModalDirectly = () => {
+    setZapierPasswordError('');
+    setZapierPasswordInput('');
+    setIsZapierPasswordModalOpen(true);
+  };
+
   const handleOpenZapierUploadModal = () => {
     if (!appState.clientEmail || appState.clientEmail.trim() === '') {
       alert("Please enter a client email address on the 'Summary' tab before uploading a record.");
       return;
     }
-    setZapierPasswordError('');
-    setZapierPasswordInput('');
-    setIsZapierPasswordModalOpen(true);
+    const issues = getInvestmentPropertyIssues(appState.investmentProperties);
+    if (issues.length > 0) {
+      setInvestmentWarningIssues(issues);
+      setPendingInvestmentAction({ type: 'upload' });
+      return;
+    }
+    openZapierPasswordModalDirectly();
   };
 
   const handleZapierPasswordSubmit = async () => {
@@ -603,11 +637,83 @@ const App: React.FC = () => {
     setIsRevertModalOpen(false);
   };
   
-  const handleOpenSaveModal = () => {
+  const openSaveModalDirectly = (stateForName: AppState = appState) => {
     const date = new Date().toLocaleDateString('en-CA'); 
-    const suggestedName = appState.clientEmail ? `${appState.clientEmail.split('@')[0]} - ${date}` : `New Scenario - ${date}`;
+    const suggestedName = stateForName.clientEmail ? `${stateForName.clientEmail.split('@')[0]} - ${date}` : `New Scenario - ${date}`;
     setScenarioNameInput(suggestedName);
     setIsSaveModalOpen(true);
+  };
+
+  const handleOpenSaveModal = () => {
+    const issues = getInvestmentPropertyIssues(appState.investmentProperties);
+    if (issues.length > 0) {
+      setInvestmentWarningIssues(issues);
+      setPendingInvestmentAction({ type: 'save' });
+      return;
+    }
+    openSaveModalDirectly();
+  };
+
+  const handleSidebarRequestSave = (onContinue: (stateOverride?: AppState) => void) => {
+    const issues = getInvestmentPropertyIssues(appState.investmentProperties);
+    if (issues.length > 0) {
+      setInvestmentWarningIssues(issues);
+      setPendingInvestmentAction({ type: 'sidebarSave', onContinue });
+      return;
+    }
+    onContinue();
+  };
+
+  const closeInvestmentWarningModal = () => {
+    setInvestmentWarningIssues([]);
+    setPendingInvestmentAction(null);
+  };
+
+  const handleGoToInvestmentsFromWarning = () => {
+    closeInvestmentWarningModal();
+    setActiveTab(Tab.InvestmentProperties);
+  };
+
+  const handleRemoveFlaggedAndContinue = () => {
+    const removableIds = new Set(
+      investmentWarningIssues
+        .filter(issue => issue.reason === 'empty' || issue.reason === 'legacy_dummy')
+        .map(issue => issue.propertyId)
+    );
+    const cleanedProperties = (appState.investmentProperties || []).filter(p => !removableIds.has(p.id));
+    const cleanedState: AppState = { ...appState, investmentProperties: cleanedProperties };
+    setAppState(cleanedState);
+
+    const remainingIssues = getInvestmentPropertyIssues(cleanedProperties);
+    if (remainingIssues.length > 0) {
+      setInvestmentWarningIssues(remainingIssues);
+      return;
+    }
+
+    const action = pendingInvestmentAction;
+    closeInvestmentWarningModal();
+    setInfoToast('Removed untouched/example investment properties.');
+
+    if (action?.type === 'upload') {
+      openZapierPasswordModalDirectly();
+    } else if (action?.type === 'save') {
+      openSaveModalDirectly(cleanedState);
+    } else if (action?.type === 'sidebarSave') {
+      action.onContinue(cleanedState);
+    }
+  };
+
+  const handleContinueAnywayFromWarning = () => {
+    const action = pendingInvestmentAction;
+    closeInvestmentWarningModal();
+
+    if (action?.type === 'upload') {
+      openZapierPasswordModalDirectly();
+    } else if (action?.type === 'save') {
+      openSaveModalDirectly();
+    } else if (action?.type === 'sidebarSave') {
+      action.onContinue();
+    }
   };
 
   const handleSaveScenario = async () => {
@@ -638,9 +744,14 @@ const App: React.FC = () => {
   const handleLoadScenario = (id: string) => {
       const scenarioToLoad = savedScenarios.find(s => s.id === id);
       if (scenarioToLoad) {
-          setAppState(sanitizeAppState(scenarioToLoad.data));
+          const sanitized = sanitizeAppState(scenarioToLoad.data);
+          setAppState(sanitized);
           setIsLoadModalOpen(false);
           setInfoToast(`Scenario "${scenarioToLoad.name}" loaded.`);
+          const issues = getInvestmentPropertyIssues(sanitized.investmentProperties);
+          if (issues.some(i => i.reason === 'legacy_dummy' || i.reason === 'empty')) {
+              setWarningToast('Heads up: This scenario contains an untouched or example investment property — check the Investments tab.');
+          }
       }
   };
 
@@ -732,8 +843,13 @@ const App: React.FC = () => {
   };
 
   const handleLoadFromSidebar = (data: AppState) => {
-    setAppState(data);
+    const sanitized = sanitizeAppState(data);
+    setAppState(sanitized);
     setInfoToast('Scenario loaded successfully!');
+    const issues = getInvestmentPropertyIssues(sanitized.investmentProperties);
+    if (issues.some(i => i.reason === 'legacy_dummy' || i.reason === 'empty')) {
+      setWarningToast('Heads up: This scenario contains an untouched or example investment property — check the Investments tab.');
+    }
   };
 
   if (!isAuthenticated) return <LoginScreen onLoginSuccess={handleLoginSuccess} />;
@@ -742,7 +858,7 @@ const App: React.FC = () => {
 
   return (
     <div className="min-h-screen text-[var(--text-color)] font-sans print:p-4 print:bg-white print:text-black flex">
-      <Sidebar appState={appState} setAppState={setAppState} onLoadScenario={handleLoadFromSidebar} />
+      <Sidebar appState={appState} setAppState={setAppState} onLoadScenario={handleLoadFromSidebar} onRequestSave={handleSidebarRequestSave} />
       
       <div className="flex-1 p-4 sm:p-8 transition-all duration-300">
         <style>{`
@@ -847,6 +963,52 @@ const App: React.FC = () => {
         
         <FooterTrustSignals />
       </div>
+
+      <Modal
+        isOpen={investmentWarningIssues.length > 0 && pendingInvestmentAction !== null}
+        onClose={closeInvestmentWarningModal}
+        title="Check Investment Properties Before Continuing"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[var(--text-color-muted)]">
+            {pendingInvestmentAction?.type === 'upload'
+              ? 'Before uploading this record, please review the following investment property warning(s):'
+              : 'Before saving this scenario, please review the following investment property warning(s):'}
+          </p>
+          <ul className="space-y-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900 list-disc pl-6">
+            {investmentWarningIssues.map(issue => (
+              <li key={`${issue.propertyId}-${issue.reason}`}>{issue.message}</li>
+            ))}
+          </ul>
+          <div className="flex flex-col sm:flex-row justify-end gap-2 pt-2">
+            <button
+              onClick={handleGoToInvestmentsFromWarning}
+              className="px-4 py-2 bg-[var(--button-bg-color)] text-white rounded-md font-semibold hover:bg-[var(--button-bg-hover-color)] transition-colors"
+            >
+              Go to Investments Tab
+            </button>
+            {investmentWarningIssues.some(i => i.reason === 'empty' || i.reason === 'legacy_dummy') && (
+              <button
+                onClick={handleRemoveFlaggedAndContinue}
+                className="px-4 py-2 bg-red-600 text-white rounded-md font-semibold hover:bg-red-700 transition-colors"
+              >
+                {investmentWarningIssues.every(i => i.reason === 'empty' || i.reason === 'legacy_dummy')
+                  ? 'Remove & Continue'
+                  : 'Remove Untouched'}
+              </button>
+            )}
+            {(pendingInvestmentAction?.type !== 'upload' ||
+              investmentWarningIssues.some(i => i.reason !== 'empty')) && (
+              <button
+                onClick={handleContinueAnywayFromWarning}
+                className="px-4 py-2 bg-[var(--card-bg-color)] hover:bg-[var(--input-bg-color)] rounded-md font-semibold border border-[var(--border-color)] transition-colors"
+              >
+                Continue Anyway
+              </button>
+            )}
+          </div>
+        </div>
+      </Modal>
 
       <Modal isOpen={isZapierPasswordModalOpen} onClose={() => setIsZapierPasswordModalOpen(false)} title="Enter Password to Upload Record">
         <div className="space-y-4">

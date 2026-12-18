@@ -8,6 +8,12 @@ import Tooltip from './common/Tooltip';
 import { InfoIcon, CalendarIcon, ArrowPathIcon } from './common/IconComponents';
 import { calculatePIPayment, calculateIOPayment } from '../hooks/useMortgageCalculations';
 import { useDebounce } from '../hooks/useDebounce';
+import {
+    createEmptyInvestmentProperty,
+    isEmptyInvestmentProperty,
+    isLegacyDummyInvestmentProperty,
+    isMissingRepaymentInvestmentProperty,
+} from '../utils/investmentPropertyValidation';
 
 interface Props {
   appState: AppState;
@@ -235,6 +241,9 @@ const InvestmentPropertyCard: React.FC<{
     const selectClasses = `custom-select ${inputClasses}`;
 
     const crownSettings = property.crownSettings || { loanType: property.loanType, repayment: property.repayment, interestOnlyTerm: property.interestOnlyTerm || 0, interestRate: property.interestRate, repaymentFrequency: property.repaymentFrequency };
+    const isEmpty = isEmptyInvestmentProperty(property);
+    const isLegacyDummy = isLegacyDummyInvestmentProperty(property);
+    const isMissingRepayment = isMissingRepaymentInvestmentProperty(property);
 
     return (
         <Card className="mb-6">
@@ -262,10 +271,46 @@ const InvestmentPropertyCard: React.FC<{
                 </div>
             </div>
 
+            {isEmpty && (
+                <div className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center justify-between gap-3 print:hidden">
+                    <span>This investment property hasn&apos;t been filled in yet and is currently excluded from cashflow and projections. Enter details below or remove it.</span>
+                    <button
+                        onClick={() => onRemove(property.id)}
+                        className="shrink-0 px-2.5 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold transition-colors"
+                    >
+                        Remove
+                    </button>
+                </div>
+            )}
+
+            {!isEmpty && isLegacyDummy && (
+                <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs font-medium flex items-center justify-between gap-3 print:hidden">
+                    <span>This property still has the old example figures ($500k value, $400k loan, $500/wk rent). Please update with real client details or remove it.</span>
+                    <button
+                        onClick={() => onRemove(property.id)}
+                        className="shrink-0 px-2.5 py-1 rounded bg-red-100 hover:bg-red-200 text-red-900 font-semibold transition-colors"
+                    >
+                        Remove
+                    </button>
+                </div>
+            )}
+
+            {!isEmpty && !isLegacyDummy && isMissingRepayment && (
+                <div className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center justify-between gap-3 print:hidden">
+                    <span>A loan amount is entered but Current Repayments is $0. Enter the client&apos;s repayment or click Recalculate.</span>
+                    <button
+                        onClick={handleRefreshRepayment}
+                        className="shrink-0 px-2.5 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold transition-colors"
+                    >
+                        Recalculate
+                    </button>
+                </div>
+            )}
+
             {/* Common Details */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 p-4 bg-black/5 dark:bg-white/5 rounded-lg">
                  <div>
-                    <SliderInput label="Property Value" value={property.propertyValue} onChange={val => onUpdate(property.id, 'propertyValue', val)} min={100000} max={3000000} step={10000} unit="$" />
+                    <SliderInput label="Property Value" value={property.propertyValue} onChange={val => onUpdate(property.id, 'propertyValue', val)} min={0} max={3000000} step={10000} unit="$" />
                  </div>
                  <div>
                     <SliderInput label="Loan Amount" value={property.loanAmount} onChange={val => onUpdate(property.id, 'loanAmount', val)} min={0} max={3000000} step={10000} unit="$" />
@@ -528,7 +573,7 @@ const InvestmentPropertyCard: React.FC<{
                         <div className="flex items-center gap-2">
                             <div className="relative flex-grow">
                                 <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[var(--text-color-muted)]">$</span>
-                                <input type="number" value={property.rentalIncome} onChange={e => onUpdate(property.id, 'rentalIncome', parseFloat(e.target.value))} className={`${inputClasses} pl-7`} />
+                                <input type="number" value={property.rentalIncome} onChange={e => onUpdate(property.id, 'rentalIncome', parseFloat(e.target.value) || 0)} className={`${inputClasses} pl-7`} />
                             </div>
                             <select value={property.rentalIncomeFrequency} onChange={e => onUpdate(property.id, 'rentalIncomeFrequency', e.target.value)} className={selectClasses}>
                                 <option value="weekly">Weekly</option>
@@ -543,7 +588,7 @@ const InvestmentPropertyCard: React.FC<{
                     <div>
                         <label className="block text-sm font-medium text-[var(--text-color)] mb-1">Annual Rental Growth</label>
                         <div className="relative">
-                             <input type="number" value={property.rentalGrowthRate || 0} onChange={e => onUpdate(property.id, 'rentalGrowthRate', parseFloat(e.target.value))} className={`${inputClasses} pr-8`} />
+                             <input type="number" value={property.rentalGrowthRate || 0} onChange={e => onUpdate(property.id, 'rentalGrowthRate', parseFloat(e.target.value) || 0)} className={`${inputClasses} pr-8`} />
                              <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-[var(--text-color-muted)]">%</span>
                         </div>
                     </div>
@@ -614,48 +659,7 @@ const Tab_InvestmentProperties: React.FC<Props> = ({ appState, setAppState, calc
     const { investmentCashflowScenario = 'crown' } = appState;
 
     const handleAddProperty = () => {
-        const today = new Date().toISOString().split('T')[0];
-        
-        const propDefaults = {
-            propertyValue: 500000,
-            loanAmount: 400000,
-            offsetBalance: 0,
-            loanType: 'IO' as 'P&I' | 'IO',
-            interestRate: 6.5,
-            loanTerm: 30,
-            repaymentFrequency: 'monthly' as Frequency,
-        };
-        
-        const netLoanAmount = Math.max(0, propDefaults.loanAmount - (propDefaults.offsetBalance || 0));
-        const ioRepayment = calculateIOPayment(netLoanAmount, propDefaults.interestRate, propDefaults.repaymentFrequency);
-
-        const newProperty: InvestmentProperty = {
-            id: Date.now(),
-            address: 'New Property',
-            ...propDefaults,
-            loanStartDate: today,
-            repayment: Math.ceil(ioRepayment),
-            interestOnlyTerm: 5,
-            rentalIncome: 500,
-            rentalIncomeFrequency: 'weekly',
-            isFuture: false,
-            purchaseDate: today,
-            rentalGrowthRate: 3.5,
-            crownSettings: {
-                loanType: 'IO',
-                repayment: Math.ceil(ioRepayment),
-                interestOnlyTerm: 30,
-                interestRate: 6.5,
-                repaymentFrequency: 'monthly'
-            },
-            expenses: [
-                { id: 1, name: 'Rates', amount: 500, frequency: 'quarterly' },
-                { id: 2, name: 'Body Corp / Strata', amount: 600, frequency: 'quarterly' },
-                { id: 3, name: 'Insurance', amount: 1200, frequency: 'annually' },
-                { id: 4, name: 'Real Estate Fees', amount: 200, frequency: 'monthly' },
-                { id: 5, name: 'Maintenance Expense', amount: 1000, frequency: 'annually' },
-            ],
-        };
+        const newProperty = createEmptyInvestmentProperty();
         setAppState(prev => ({...prev, investmentProperties: [...prev.investmentProperties, newProperty]}));
     };
 

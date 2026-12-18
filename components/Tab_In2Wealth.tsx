@@ -1,6 +1,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { AppState } from '../types';
+import { getActiveInvestmentProperties } from '../utils/investmentPropertyValidation';
 import Card from './common/Card';
 import SliderInput from './common/SliderInput';
 import { InfoIcon, UsersIcon } from './common/IconComponents';
@@ -72,7 +73,8 @@ const Tab_In2Wealth: React.FC<Props> = ({ appState, setAppState, calculations })
       investmentLoanCalculations
   } = calculations;
   
-  const { people: rawPeople, idealRetirementAge, investmentAmountPercentage, investmentGrowthRate, propertyGrowthRate, investmentProperties } = appState;
+  const { people: rawPeople, idealRetirementAge, investmentAmountPercentage, investmentGrowthRate, propertyGrowthRate, investmentProperties: rawInvestmentProperties } = appState;
+  const investmentProperties = getActiveInvestmentProperties(rawInvestmentProperties);
   const people = (rawPeople && rawPeople.length > 0) ? rawPeople : [{ id: 1, name: 'Person 1', age: 35 }];
   const [selectedPersonId, setSelectedPersonId] = useState<number>(people[0]?.id || 1);
 

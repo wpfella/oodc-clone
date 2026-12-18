@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { AppState, AmortizationDataPoint, InvestmentProperty, Frequency } from '../types';
 import Card from './common/Card';
+import { getActiveInvestmentProperties } from '../utils/investmentPropertyValidation';
 
 interface Props {
   appState: AppState;
@@ -45,11 +46,15 @@ const calculatePropertyCashflow = (prop: InvestmentProperty): number => {
 const Tab5_Summary: React.FC<Props> = ({ appState, setAppState, calculations, onUploadRecord, zapierStatus }) => {
   const { 
     loan, people, incomes, expenses, clientEmail, clientPhone, 
-    investmentProperties, otherDebts, idealRetirementAge,
+    investmentProperties: rawInvestmentProperties, otherDebts, idealRetirementAge,
     investmentAmountPercentage, payoffStrategy, investmentGrowthRate,
     crownMoneyInterestRate, propertyGrowthRate, futureChanges, futureLumpSums,
     currentLender, allPartiesInAttendance, numberOfKids
   } = appState;
+  const investmentProperties = useMemo(
+    () => getActiveInvestmentProperties(rawInvestmentProperties),
+    [rawInvestmentProperties]
+  );
   
   const { 
     bankLoanCalculation, crownMoneyLoanCalculation, otherDebtsStatusQuoInterest, 
